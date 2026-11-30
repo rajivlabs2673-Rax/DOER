@@ -1,25 +1,38 @@
 {
   "expo": {
-    "name": "AppBlocker",
+    "name": "DOER",
     "slug": "AppBlocker",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "platforms": [
+      "ios"
+    ],
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "com.doer.appblocker",
+      "supportsTablet": false,
+      "appleTeamId": "2SJN4X7JNZ"
     },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    }
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
+        }
+      ],
+      "./plugins/doer-intents",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 320,
+          "backgroundColor": "#141414"
+        }
+      ]
+    ],
+    "backgroundColor": "#141414"
   }
 }
