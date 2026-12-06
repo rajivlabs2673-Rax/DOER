@@ -19,6 +19,9 @@ const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frida
 const DAY_WORDS =
   /\b(?:the\s+)?day\s+after\s+tomorrow\b|\btomorrow(?:\s+(?:morning|afternoon|evening|night))?\b|\btmrw?\b|\btoday\b|\btonight\b|\bthis\s+(?:morning|afternoon|evening)\b|\bnext\s+week\b|\b(?:(?:on|this|next)\s+)?(?:sun|mon|tues|wednes|thurs|fri|satur)day\b/gi;
 
+/** True when the text names a day ("today", "tomorrow", "on Friday"…). */
+export const mentionsDay = (text: string) => new RegExp(DAY_WORDS.source, 'i').test(text);
+
 // A clock time: "3", "3:30", "3pm", "3 p.m.", "3 o'clock".
 const N = String.raw`\d{1,2}(?::\d{2})?`;
 const AMPM = String.raw`(?:a\.?\s?m\.?|p\.?\s?m\.?|o'?clock)`;

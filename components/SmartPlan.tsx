@@ -12,7 +12,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { type AiTask, PlanAIError, planWithClaude } from '../lib/planAI';
-import { parsePlan } from '../lib/smartPlan';
+import { mentionsDay, parsePlan } from '../lib/smartPlan';
 import { addTask, dayOffset, getTasks } from '../lib/tasks';
 import { C } from '../lib/theme';
 import { GlassButton, GlassIconButton } from './Glass';
@@ -78,7 +78,22 @@ function speechLang() {
   return l.startsWith('en') ? l : 'en-US';
 }
 
-export function SmartPlan({ visible, onClose, today }: { visible: boolean; onClose: () => void; today: string }) {
+/**
+ * `forTomorrow`: opened from Plan Tomorrow, so to-dos said without a day go to tomorrow
+ * ("maths project" → tomorrow; "today maths" still → today).
+ */
+export function SmartPlan({
+  visible,
+  onClose,
+  today,
+  forTomorrow = false,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  today: string;
+  forTomorrow?: boolean;
+}) {
+  const withDay = (said: string) => (forTomorrow && !mentionsDay(said) ? `Tomorrow: ${said}` : said);
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -102,7 +117,7 @@ export function SmartPlan({ visible, onClose, today }: { visible: boolean; onClo
     setThinking(true);
     setAiNote(null);
     try {
-      const tasks = await planWithClaude(input, today, recentTexts(40));
+      const tasks = await planWithClaude(withDay(input), today, recentTexts(40));
       if (id !== request.current) return;
       setAi({ for: input, tasks });
       setRemoved(new Set());
@@ -170,8 +185,9 @@ export function SmartPlan({ visible, onClose, today }: { visible: boolean; onClo
   const fromClaude = ai !== null && ai.for === text.trim();
   const offline = fallbackFor !== null && fallbackFor === text.trim();
   const offlinePlan = useMemo(
-    () => (offline ? parsePlan(text, today).map((t) => ({ ...t, note: '', steps: [] as string[] })) : []),
-    [offline, text, today],
+    () => (offline ? parsePlan(withDay(text), today).map((t) => ({ ...t, note: '', steps: [] as string[] })) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- withDay only depends on forTomorrow
+    [offline, text, today, forTomorrow],
   );
   const planned = fromClaude || offline;
   const plan: AiTask[] = fromClaude ? ai.tasks : offlinePlan;
@@ -233,7 +249,7 @@ export function SmartPlan({ visible, onClose, today }: { visible: boolean; onClo
       <View style={styles.sheet}>
         <View style={styles.top}>
           <GlassIconButton icon="xmark" label="Cancel" onPress={close} size={40} iconSize={15} />
-          <Text style={styles.title}>Plan your day</Text>
+          <Text style={styles.title}>{forTomorrow ? 'Plan tomorrow' : 'Plan your day'}</Text>
           <View style={{ width: 40 }} />
         </View>
 

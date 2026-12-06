@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ProgressRing } from '../../components/ProgressRing';
+import { SmartPlan } from '../../components/SmartPlan';
 import { StatusBarFade } from '../../components/StatusBarFade';
 import { NewTaskRow, TaskRows } from '../../components/TaskRows';
 import { tapToDismiss } from '../../lib/keyboard';
@@ -37,6 +38,7 @@ export default function Calendar() {
   const tasks = useTasks();
   const today = useToday();
   const [tab, setTab] = useState<Tab>('today');
+  const [voiceOpen, setVoiceOpen] = useState(false);
 
   const day = tab === 'today' ? today : tomorrow();
   const list = tasksFor(tasks, day);
@@ -116,6 +118,7 @@ export default function Calendar() {
               key={day}
               day={day}
               placeholder={tab === 'today' ? 'New to-do' : 'e.g. Physics: Ray optics'}
+              onVoice={() => setVoiceOpen(true)}
             />
           </Section>
 
@@ -123,6 +126,12 @@ export default function Calendar() {
         </List>
       </Host>
       <StatusBarFade />
+      <SmartPlan
+        visible={voiceOpen}
+        onClose={() => setVoiceOpen(false)}
+        today={today}
+        forTomorrow={tab === 'tomorrow'}
+      />
     </View>
   );
 }
