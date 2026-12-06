@@ -22,6 +22,7 @@ const REDIRECT = 'doer://auth-callback';
 const TIMEOUT_MS = 15_000;
 const KEEP_DAYS = 90;
 const CURSOR_OVERLAP_MS = 2 * 60_000;
+const MAX_LOCK_MS = 10 * 60 * 60_000; // the server refuses locks longer than 10 hours
 
 // ── Account status (shown on screen) ───────────────────────────────────
 
@@ -288,10 +289,14 @@ async function syncLock(userId: string, onLockChanged: () => void) {
     return;
   }
   if (localEnd > now && remoteEnd < localEnd - 1000) {
-    const startedAt = Native.getLockStartedAt() ?? now;
+    // The server stores whole milliseconds, and iOS gives fractions: round them.
+    const endsAt = Math.round(localEnd);
+    const startedAt = Math.round(Native.getLockStartedAt() ?? now);
+    // A start left over from an older lock would make this one look longer than 10 hours.
+    const start = Math.max(Math.min(startedAt, endsAt - 60_000), endsAt - MAX_LOCK_MS);
     const { error: upErr } = await sb()
       .from('locks')
-      .upsert({ user_id: userId, started_at: Math.min(startedAt, localEnd - 60_000), ends_at: localEnd, goal: '', source: 'iphone' });
+      .upsert({ user_id: userId, started_at: start, ends_at: endsAt, goal: '', source: 'iphone' });
     // lock_active: a longer lock is already running elsewhere; the next sync applies it here.
     if (upErr && !/lock_active/.test(upErr.message)) throw upErr;
   }
