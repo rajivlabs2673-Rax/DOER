@@ -24,6 +24,7 @@ const MESSAGES: Record<string, string> = {
   bad_api_key: 'Claude’s key isn’t working, so DOER read it on the phone.',
   busy: 'Claude is busy right now, so DOER read it on the phone.',
   refused: 'Claude couldn’t plan that, so DOER read it on the phone.',
+  daily_limit: 'You’ve used today’s 15 Claude plans, so DOER read it on the phone. More tomorrow.',
 };
 
 /** recent: your latest to-dos, so Claude gets names right and groups the way you do. */
