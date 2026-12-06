@@ -1,7 +1,7 @@
 /** Settings for the DOER website. */
 export const site = {
-  /** Where the site lives (GitHub Pages, served from the repo's docs/ folder). */
-  url: 'https://rajivlabs2673-rax.github.io/DOER',
+  /** The site's full address: GitHub Pages, or the Vercel domain when built there (see vite.config.js). */
+  url: import.meta.env.VITE_SITE_URL,
   /** Date shown at the top of the privacy policy. Change it whenever the policy changes. */
   legalUpdated: '6 December 2026',
   /**
@@ -16,5 +16,5 @@ export const site = {
   appStoreUrl: '',
 };
 
-/** Builds an address inside the site (the site is served under /DOER/). */
+/** Builds an address inside the site (under /DOER/ on GitHub Pages, at the root on Vercel). */
 export const to = (path = '') => import.meta.env.BASE_URL + path;

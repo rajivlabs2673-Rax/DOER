@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const out = join(root, '..', 'docs');
+// Same choice as vite.config.js: dist/ on Vercel, the repo's docs/ folder for GitHub Pages.
+const out = process.env.VERCEL ? join(root, 'dist') : join(root, '..', 'docs');
 const { render } = await import(join(root, '.ssr', 'ssr.js'));
 
 const names = JSON.parse(readFileSync(join(root, 'pages.json'), 'utf8'));

@@ -16,6 +16,7 @@ export function render(name) {
   <link rel="canonical" href="${url}">
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(meta.description)}">
-  <meta property="og:url" content="${url}">`;
+  <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${site.url}/img/icon.png">`;
   return { html, head };
 }
