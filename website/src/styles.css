@@ -114,22 +114,23 @@ a.store-badge:hover { background: #111; border-color: #fff; }
 
 /* ── Demo video ── */
 .demo { padding: 112px 0; border-top: 1px solid var(--hair); }
-.demo-frame { position: relative; max-width: 1040px; margin: 0 auto; border-radius: 14px; overflow: hidden; background: #000;
+.moments { list-style: none; margin: 0 auto; padding: 0; max-width: 1080px; display: grid; gap: 96px; }
+.moment { display: grid; grid-template-columns: 5fr 7fr; gap: 56px; align-items: center; }
+.moment:nth-child(even) { grid-template-columns: 7fr 5fr; }
+.moment:nth-child(even) .moment-copy { order: 2; }
+.moment-num { display: block; margin-bottom: 14px; font: 600 14px/1 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .08em; color: var(--muted); }
+.moment h3 { margin: 0; font-size: clamp(28px, 3.2vw, 40px); line-height: 1.08; font-weight: 700; letter-spacing: -0.03em; text-wrap: balance; }
+.moment p { margin: 16px 0 0; font-size: 19px; color: var(--soft); text-wrap: pretty; }
+.clip { position: relative; border-radius: 14px; overflow: hidden; background: #000;
   box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 40px 100px rgba(0,0,0,.65); }
-.demo-frame video { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 900; }
-.demo-toggle { position: absolute; right: 14px; bottom: 14px; width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer;
+.clip video { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; }
+.clip-toggle { position: absolute; right: 12px; bottom: 12px; width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer;
   display: grid; place-items: center; background: rgba(28,28,30,.8); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 0 0 1px rgba(255,255,255,.14); opacity: .85; transition: opacity .25s; }
-.demo-toggle:hover { opacity: 1; }
-.demo-toggle svg { fill: currentColor; }
-.demo-steps { list-style: none; margin: 22px auto 0; padding: 0; max-width: 1040px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.demo-steps button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 0; border-radius: 12px; cursor: pointer;
-  background: transparent; color: var(--muted); font-size: 15px; font-weight: 500; text-align: left; transition: color .35s var(--ease), background .35s var(--ease); }
-.demo-steps button:hover { color: var(--soft); }
-.demo-steps li.on button { color: #fff; background: var(--card); }
-.demo-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600;
-  background: #2c2c2e; color: var(--soft); transition: background .35s var(--ease), color .35s var(--ease); }
-.demo-steps li.on .demo-num { background: #fff; color: #000; }
+  box-shadow: 0 0 0 1px rgba(255,255,255,.14); opacity: .8; transition: opacity .25s; }
+.clip-toggle:hover, .clip-toggle:focus-visible { opacity: 1; }
+.clip-toggle svg { fill: currentColor; }
+.moment-phone .moment-media { display: flex; justify-content: center; }
+.moment-phone .iphone { --w: 290px; }
 
 /* ── Who it's for ── */
 .segmented { display: flex; width: max-content; max-width: 100%; margin: 0 auto 48px; padding: 3px; border-radius: 11px; background: #1c1c1e; border: 1px solid #262628; }
@@ -248,6 +249,8 @@ tr:last-child td { border-bottom: 0; }
 
 /* ── Small screens ── */
 @media (max-width: 960px) {
+  .moment, .moment:nth-child(even) { grid-template-columns: 1fr; gap: 28px; max-width: 680px; margin: 0 auto; }
+  .moment:nth-child(even) .moment-copy { order: 0; }
   .hero-grid, .feature-grid, .feature.flip .feature-grid, .sync-feature .feature-grid, .who-grid { grid-template-columns: 1fr; gap: 48px; }
   .hero { padding-top: 36px; }
   .hero-copy { text-align: center; }
@@ -266,10 +269,13 @@ tr:last-child td { border-bottom: 0; }
 @media (max-width: 640px) {
   .hide-sm { display: none; }
   .who, .how, .private, .faq, .feature, .demo { padding: 80px 0; }
-  .demo-frame { border-radius: 10px; }
-  .demo-steps { grid-template-columns: 1fr 1fr; gap: 4px; }
-  .demo-steps button { padding: 10px; font-size: 14px; }
-  .demo-toggle { width: 32px; height: 32px; right: 10px; bottom: 10px; }
+  .moments { gap: 72px; }
+  .moment, .moment:nth-child(even) { grid-template-columns: 1fr; gap: 24px; }
+  .moment:nth-child(even) .moment-copy { order: 0; }
+  .moment p { font-size: 17px; }
+  .clip { border-radius: 10px; }
+  .clip-toggle { width: 32px; height: 32px; right: 8px; bottom: 8px; }
+  .moment-phone .iphone { --w: 250px; }
   .iphone { --w: 290px; }
   .phone-stage .iphone { --w: 270px; }
   .works-on { margin-top: 56px; gap: 6px 18px; }

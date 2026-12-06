@@ -75,7 +75,7 @@ export default function Calendar() {
 
           <Section
             footer={
-              <Text>Tap a to-do to edit it. Swipe left to delete. Press and hold for more.</Text>
+              <Text>{`Tap a to-do to edit it. Swipe right to move it to ${tab === 'today' ? 'tomorrow' : 'today'}, left to delete. Press and hold for more.`}</Text>
             }
           >
             <HStack spacing={16} modifiers={[padding({ vertical: 6 })]}>
@@ -111,7 +111,7 @@ export default function Calendar() {
                 />
               </HStack>
             ) : null}
-            <TaskRows tasks={list} />
+            <TaskRows tasks={list} day={day} />
             <NewTaskRow
               key={day}
               day={day}

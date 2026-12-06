@@ -188,6 +188,12 @@ export function editTask(id: string, text: string, note: string) {
   );
 }
 
+/** Move a to-do to another day ("Do Tomorrow" / "Do Today"). Syncs like any other change. */
+export function moveTask(id: string, day: string) {
+  const now = Date.now();
+  updateTasks((list) => list.map((t) => (t.id === id && t.day !== day ? { ...t, day, updatedAt: now } : t)));
+}
+
 export function deleteTask(id: string) {
   const now = Date.now();
   updateTasks((list) => list.map((t) => (t.id === id ? { ...t, deleted: true, updatedAt: now } : t)));

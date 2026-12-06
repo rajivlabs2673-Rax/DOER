@@ -51,75 +51,106 @@ function Hero() {
 }
 
 /**
- * A 19-second recording of the real extension: write a goal, lock for 3 hours, x.com gets blocked,
- * YouTube still finds work videos. Plays muted and looping only while on screen, never for people
- * who ask for reduced motion, and can always be paused.
+ * Short loops of the real extension, one moment each (the way Opal and one sec show theirs):
+ * lock in, get stopped on x.com, YouTube for work only, and the iPhone. Each clip plays muted
+ * only while on screen, never for people who ask for reduced motion, and can be paused.
  */
-const DEMO_STEPS = [
-  [0, 'Write your goal'],
-  [3.4, 'Pick the hours and lock'],
-  [7.3, 'Distractions are blocked'],
-  [12.0, 'YouTube for work only'],
+const MOMENTS = [
+  {
+    id: 'lock',
+    title: 'Write what you’re doing. Lock it.',
+    body: 'Type the one thing that matters, pick 1, 3, 5 or 10 hours and lock. There’s no off switch until the timer ends.',
+    video: 'video/lock.mp4',
+    label: 'Clicking DOER in the toolbar, typing “Finish the pitch deck”, choosing 3 hours and locking. The countdown starts at 2:59:59.',
+  },
+  {
+    id: 'block',
+    title: 'Reach for X? You get your goal back.',
+    body: 'Every blocked site shows what you said you’d do and how long is left. One click takes you back to work.',
+    video: 'video/block.mp4',
+    label: 'Typing x.com in the address bar. DOER’s page appears instead: “You said you’d do this. Finish the pitch deck”, with the countdown.',
+  },
+  {
+    id: 'youtube',
+    title: 'YouTube stays useful.',
+    body: 'Focus mode keeps tutorials, lectures and work videos. Shorts, the home feed and anything under four minutes are gone.',
+    video: 'video/youtube.mp4',
+    label: 'YouTube in Focus mode: a search for “davinci resolve color grading” shows full tutorials. Opening YouTube Shorts shows DOER’s block page.',
+  },
+  {
+    id: 'iphone',
+    title: 'Your iPhone locks too.',
+    body: 'Start a lock on your laptop or your phone. Instagram, TikTok and the rest are shielded on both until the time is up.',
+    phone: 'img/shots/iphone-home.jpg',
+    label: 'DOER on iPhone: locked, 2 hours 47 minutes left, 2 of 4 to-dos done.',
+  },
 ];
 
-function Demo() {
-  const video = useRef(null);
+/** Plays a muted loop only while it is on screen. `paused` is the visitor's own choice. */
+function useInViewVideo() {
+  const ref = useRef(null);
   const [playing, setPlaying] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
-  const [time, setTime] = useState(0);
-  const step = DEMO_STEPS.findLastIndex(([at]) => time >= at);
-
+  const [paused, setPaused] = useState(false);
   useEffect(() => {
-    const v = video.current;
+    const v = ref.current;
     if (!v || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !userPaused) v.play().catch(() => {});
+      if (e.isIntersecting && !paused) v.play().catch(() => {});
       else v.pause();
-    }, { threshold: 0.4 });
+    }, { threshold: 0.5 });
     io.observe(v);
     return () => io.disconnect();
-  }, [userPaused]);
-
+  }, [paused]);
   const toggle = () => {
-    const v = video.current;
-    if (v.paused) { setUserPaused(false); v.play().catch(() => {}); }
-    else { setUserPaused(true); v.pause(); }
+    const v = ref.current;
+    if (v.paused) { setPaused(false); v.play().catch(() => {}); }
+    else { setPaused(true); v.pause(); }
   };
+  const events = { onPlay: () => setPlaying(true), onPause: () => setPlaying(false) };
+  return { ref, playing, toggle, events };
+}
 
+function Clip({ moment }) {
+  const { ref, playing, toggle, events } = useInViewVideo();
+  const poster = moment.video.replace('.mp4', '-poster.jpg');
+  return (
+    <div className="clip">
+      <video ref={ref} src={to(moment.video)} poster={to(poster)} width="1200" height="900"
+        muted loop playsInline preload="none" aria-label={moment.label} {...events} />
+      <button type="button" className="clip-toggle" onClick={toggle} aria-label={playing ? 'Pause this clip' : 'Play this clip'}>
+        {playing ? (
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1" /><rect x="9.5" y="2.5" width="3" height="11" rx="1" /></svg>
+        ) : (
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4.5 2.8v10.4a.8.8 0 0 0 1.2.7l8.4-5.2a.8.8 0 0 0 0-1.4L5.7 2.1a.8.8 0 0 0-1.2.7Z" /></svg>
+        )}
+      </button>
+    </div>
+  );
+}
+
+function Demo() {
   return (
     <section className="demo" id="demo" aria-labelledby="demo-title">
       <div className="wrap">
         <Reveal className="section-head">
           <p className="kicker">See it in action</p>
-          <h2 id="demo-title">Twenty seconds to locked in.</h2>
-          <p className="section-sub">Write your goal, pick the hours, lock. Then try opening something you shouldn’t.</p>
+          <h2 id="demo-title">Lock in. Then try to slip.</h2>
+          <p className="section-sub">Recorded with the real extension. This is what happens when you reach for a distraction.</p>
         </Reveal>
-        <Reveal className="demo-frame" delay={0.05}>
-          <video ref={video} src={to('video/doer-demo.mp4')} poster={to('video/doer-demo-poster.jpg')} width="1440" height="900"
-            muted loop playsInline preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-            onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-            aria-label="Demo: writing the goal “Ship the pricing page” in DOER, locking for 3 hours, x.com showing DOER’s block page with the countdown, and YouTube in Focus mode with a search for “how to raise a seed round”." />
-          <button type="button" className="demo-toggle" onClick={toggle} aria-label={playing ? 'Pause the demo' : 'Play the demo'}>
-            {playing ? (
-              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1" /><rect x="9.5" y="2.5" width="3" height="11" rx="1" /></svg>
-            ) : (
-              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4.5 2.8v10.4a.8.8 0 0 0 1.2.7l8.4-5.2a.8.8 0 0 0 0-1.4L5.7 2.1a.8.8 0 0 0-1.2.7Z" /></svg>
-            )}
-          </button>
-        </Reveal>
-        <Reveal as="ol" className="demo-steps" delay={0.1}>
-          {DEMO_STEPS.map(([at, label], i) => (
-            <li key={label} className={i === step ? 'on' : ''}>
-              <button type="button" onClick={() => {
-                const v = video.current;
-                v.currentTime = at;
-                if (v.paused) { setUserPaused(false); v.play().catch(() => {}); }
-              }}>
-                <span className="demo-num">{i + 1}</span>{label}
-              </button>
-            </li>
+        <ol className="moments">
+          {MOMENTS.map((m, i) => (
+            <Reveal as="li" key={m.id} className={'moment' + (m.phone ? ' moment-phone' : '')}>
+              <div className="moment-copy">
+                <span className="moment-num">{String(i + 1).padStart(2, '0')}</span>
+                <h3>{m.title}</h3>
+                <p>{m.body}</p>
+              </div>
+              <div className="moment-media">
+                {m.video ? <Clip moment={m} /> : <IPhone src={m.phone} alt={m.label} />}
+              </div>
+            </Reveal>
           ))}
-        </Reveal>
+        </ol>
       </div>
     </section>
   );

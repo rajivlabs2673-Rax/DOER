@@ -178,7 +178,7 @@ export default function Home() {
                 </View>
               </RNHostView>
             </VStack>
-            <TaskRows tasks={todayTasks} />
+            <TaskRows tasks={todayTasks} day={day} />
             <NewTaskRow day={day} placeholder="New to-do" onVoice={() => setVoiceOpen(true)} />
           </Section>
         </List>

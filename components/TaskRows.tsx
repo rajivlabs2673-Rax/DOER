@@ -1,7 +1,8 @@
 /**
  * To-do rows built from real SwiftUI list rows (Expo UI), so they behave exactly like Reminders:
  * tap the circle to tick, tap the words to edit in place (Return or tapping away saves, empty deletes),
- * swipe left for the system Delete, press and hold for a menu, and a "New to-do" row at the bottom.
+ * swipe left for the system Delete, swipe right to move it to tomorrow (or back to today),
+ * press and hold for a menu, and a "New to-do" row at the bottom.
  * Sub-to-dos (steps) sit indented under their to-do with their own circles; ticking all of them
  * ticks the to-do. Add one from the to-do's menu (press and hold › Add Sub-to-do).
  * Render inside a SwiftUI <List> / <Section>.
@@ -27,6 +28,7 @@ import {
   shapes,
   strikethrough,
   submitLabel,
+  tint,
 } from "@expo/ui/swift-ui/modifiers";
 import type { TextFieldRef } from "@expo/ui/swift-ui";
 import * as Haptics from "expo-haptics";
@@ -41,8 +43,11 @@ import {
   deleteTask,
   editStep,
   editTask,
+  moveTask,
   setDone,
   setStepDone,
+  today,
+  tomorrow,
   type Step,
   type Task,
 } from "../lib/tasks";
@@ -50,20 +55,21 @@ import {
 const MUTED = "#8E8E93";
 const FAINT = "#48484A";
 
-export function TaskRows({ tasks }: { tasks: Task[] }) {
+/** `day` is the day being shown; it decides whether a row offers "Do Tomorrow" or "Do Today". */
+export function TaskRows({ tasks, day }: { tasks: Task[]; day: string }) {
   return (
     <>
       {tasks.map((t) => (
-        <TaskWithSteps key={t.id} task={t} />
+        <TaskWithSteps key={t.id} task={t} day={day} />
       ))}
     </>
   );
 }
 
-function TaskWithSteps({ task }: { task: Task }) {
+function TaskWithSteps({ task, day }: { task: Task; day: string }) {
   return (
     <>
-      <TaskRow task={task} />
+      <TaskRow task={task} day={day} />
       {task.steps.map((s) => (
         <StepRow key={s.id} taskId={task.id} step={s} />
       ))}
@@ -71,7 +77,7 @@ function TaskWithSteps({ task }: { task: Task }) {
   );
 }
 
-function TaskRow({ task }: { task: Task }) {
+function TaskRow({ task, day }: { task: Task; day: string }) {
   const text = useNativeState(task.text);
   const [editing, setEditing] = useState(false);
 
@@ -127,10 +133,29 @@ function TaskRow({ task }: { task: Task }) {
       "plain-text",
     );
 
+  // On today's list (or earlier): push to tomorrow. On the tomorrow list: bring back to today.
+  const later = day <= today();
+  const move = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    moveTask(task.id, later ? tomorrow() : today());
+  };
+  const moveLabel = later ? "Do Tomorrow" : "Do Today";
+  const moveIcon = later ? "arrow.turn.up.right" : "arrow.uturn.backward";
+
   const stepsDone = task.steps.filter((s) => s.done).length;
 
   return (
     <SwipeActions>
+      {task.done ? null : (
+        <SwipeActions.Actions edge="leading" allowsFullSwipe>
+          <Button
+            label={later ? "Tomorrow" : "Today"}
+            systemImage={moveIcon}
+            onPress={move}
+            modifiers={[tint("#0A84FF")]}
+          />
+        </SwipeActions.Actions>
+      )}
       <SwipeActions.Actions edge="trailing" allowsFullSwipe>
         <Button
           label="Delete"
@@ -146,6 +171,9 @@ function TaskRow({ task }: { task: Task }) {
             systemImage={task.done ? "circle" : "checkmark.circle"}
             onPress={toggle}
           />
+          {task.done ? null : (
+            <Button label={moveLabel} systemImage={moveIcon} onPress={move} />
+          )}
           <Button
             label="Add Sub-to-do"
             systemImage="list.bullet.indent"
