@@ -37,6 +37,7 @@ export function Header() {
       <div className="wrap">
         <Brand />
         <nav className="nav" aria-label="Main">
+          <a className="hide-sm" href={to('#demo')}>Demo</a>
           <a className="hide-sm" href={to('#who')}>Who it’s for</a>
           <a className="hide-sm" href={to('#features')}>Features</a>
           <a className="hide-sm" href={to('#privacy')}>Privacy</a>
