@@ -31,8 +31,18 @@
           "imageWidth": 320,
           "backgroundColor": "#141414"
         }
-      ]
+      ],
+      "expo-web-browser",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "DOER listens while you hold the mic, to turn what you say into to-dos.",
+          "speechRecognitionPermission": "DOER turns what you say into to-dos. Your speech is processed by Apple."
+        }
+      ],
+      "expo-router"
     ],
-    "backgroundColor": "#141414"
+    "backgroundColor": "#141414",
+    "scheme": "doer"
   }
 }
