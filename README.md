@@ -4,7 +4,7 @@ A personal study blocker for iPhone, built with React Native + Expo. It works wi
 
 ## How it works
 
-- **Permanent Blocker** shows a warning first. If you confirm, it starts a **5-hour lock** with a live countdown. The lock can't be stopped early.
+- **Permanent Blocker** shows a warning first. If you confirm, it asks for **3, 5, 8 or 12 hours** and starts the lock with a live countdown. The lock can't be stopped early.
 - **Shortcuts does the blocking.** DOER adds a Shortcuts action called **"Is DOER Locked?"**. A Personal Automation runs it whenever you open a distracting app and, during a lock, sends you straight back to DOER.
 - **Today's plan.** Write today's (or tomorrow's) tasks, tick them off and a ring fills up; 100% plays a celebration. A 14-day history shows your 100% streak.
 - **Speak your plan.** Tap the mic and say what you'll do ("today the AI project, then maths project 1, and tomorrow maths project 2"). DOER splits it into to-dos on the right days; check the list, remove anything wrong, then add them. Speech is Apple's; the splitting happens on the phone, without AI or internet. You can type instead.
@@ -72,7 +72,7 @@ npm run build    # rebuilds docs/; commit and push docs/ to publish
 
 Store links, the contact address and the policy date are in `website/src/config.js`.
 
-To change the lock length, edit `LOCK_HOURS` in `src/app/index.tsx`.
+The lock lengths are `LOCK_LENGTHS` in `lib/settings.ts` (keep them the same as the extension).
 
 ## Installing / reinstalling on your iPhone
 

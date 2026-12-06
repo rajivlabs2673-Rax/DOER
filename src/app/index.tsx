@@ -14,14 +14,13 @@ import { SmartPlan } from '../../components/SmartPlan';
 import { NewTaskRow, TaskRows } from '../../components/TaskRows';
 import { tapToDismiss } from '../../lib/keyboard';
 import { refreshLock, useLock } from '../../lib/lockState';
+import { LOCK_LENGTHS, updateSettings, useSettings } from '../../lib/settings';
 import { useStreak } from '../../lib/streak';
 import { syncNow } from '../../lib/sync';
 import { progress as taskProgress, tasksFor, useTasks, useToday } from '../../lib/tasks';
 import { C } from '../../lib/theme';
 import Lock from '../../modules/app-blocker';
 
-const LOCK_HOURS = 5;
-const LOCK_MS = LOCK_HOURS * 60 * 60 * 1000;
 /** Side inset of an inset-grouped list, and the padding inside the countdown cell. */
 const LIST_INSET = 16;
 const CELL_PAD = 20;
@@ -39,9 +38,11 @@ export default function Home() {
   const todayTasks = tasksFor(tasks, day);
   const p = taskProgress(todayTasks);
   const streak = useStreak(day);
+  const lockMinutes = useSettings().lockMinutes;
+  const LOCK_MS = lockMinutes * 60_000;
 
   const locked = lockEndsAt !== null && lockEndsAt > now;
-  // A lock started in the browser can be 1–10 hours, so measure progress from its own start.
+  // A lock started in the browser can be another length, so measure progress from its own start.
   const lockTotal =
     locked && lockStartedAt !== null && lockStartedAt < lockEndsAt! ? lockEndsAt! - lockStartedAt : LOCK_MS;
   const remaining = locked ? lockEndsAt! - now : LOCK_MS;
@@ -60,24 +61,28 @@ export default function Home() {
     return () => clearInterval(id);
   }, [lockEndsAt]);
 
+  const lock = (minutes: number) => {
+    // The chosen length becomes the default here and in the browser.
+    if (minutes !== lockMinutes) updateSettings((s) => ({ ...s, lockMinutes: minutes }));
+    Lock.startLock(minutes * 60);
+    refreshLock();
+    setNow(Date.now());
+    void syncNow(refreshLock);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+  };
+
   const startPermanentBlock = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     Alert.alert(
       'Start Permanent Blocker?',
-      `Your blocked apps will be locked for ${LOCK_HOURS} hours.\n\nThis can’t be stopped early.`,
+      'Your blocked apps and your browsers will be locked. This can’t be stopped early.',
       [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: `Lock for ${LOCK_HOURS} Hours`,
-          style: 'destructive',
-          onPress: () => {
-            Lock.startLock(LOCK_HOURS * 60 * 60);
-            refreshLock();
-            setNow(Date.now());
-            void syncNow(refreshLock);
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-          },
-        },
+        ...LOCK_LENGTHS.map((m) => ({
+          text: `Lock for ${m / 60} Hours`,
+          style: 'destructive' as const,
+          onPress: () => lock(m),
+        })),
+        { text: 'Cancel', style: 'cancel' as const },
       ],
     );
   };
@@ -145,7 +150,7 @@ export default function Home() {
                   <Text style={styles.note}>
                     {locked
                       ? 'Opening a blocked app brings you back here until the countdown ends.'
-                      : `Locks your blocked apps for ${LOCK_HOURS} hours. It can’t be stopped early.`}
+                      : 'Locks your blocked apps and browsers for 3, 5, 8 or 12 hours. It can’t be stopped early.'}
                   </Text>
                 </View>
               </RNHostView>

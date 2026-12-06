@@ -435,14 +435,14 @@ export function Settings({
               ))}
             </View>
 
-            <Text style={[styles.label, styles.labelSpaced]}>BROWSER LOCK LENGTH</Text>
+            <Text style={[styles.label, styles.labelSpaced]}>LOCK LENGTH</Text>
             <View style={styles.card}>
               <Segmented
                 options={LOCK_LENGTHS.map((m) => ({ id: String(m), name: formatHours(m) }))}
                 value={String(settings.lockMinutes)}
                 onChange={(id) => change((s) => ({ ...s, lockMinutes: Number(id) }))}
               />
-              <Text style={styles.small}>A lock started on this iPhone is always 5 hours.</Text>
+              <Text style={styles.small}>The same on this iPhone and in your browsers. A lock started on one locks the other for the same time.</Text>
             </View>
 
             <Text style={[styles.label, styles.labelSpaced]}>BLOCK PAGE</Text>

@@ -9,7 +9,7 @@ import { Footer, Header, StoreBadges } from '../components/Layout';
 export const meta = {
   title: 'DOER — Lock in. No way out.',
   description:
-    'One tap blocks porn, social media and every distraction for 1 to 10 hours, on your iPhone and in your browser. It can’t be stopped early. Free.',
+    'One tap blocks porn, social media and every distraction for 3 to 12 hours, on your iPhone and in your browser. It can’t be stopped early. Free.',
 };
 
 const ease = [0.22, 1, 0.36, 1];
@@ -59,7 +59,7 @@ const MOMENTS = [
   {
     id: 'lock',
     title: 'Write what you’re doing. Lock it.',
-    body: 'Type the one thing that matters, pick 1, 3, 5 or 10 hours and lock. There’s no off switch until the timer ends.',
+    body: 'Type the one thing that matters, pick 3, 5, 8 or 12 hours and lock. There’s no off switch until the timer ends.',
     video: 'video/lock.mp4',
     label: 'Clicking DOER in the toolbar, typing “Finish the pitch deck”, choosing 3 hours and locking. The countdown starts at 2:59:59.',
   },
@@ -253,7 +253,7 @@ function Who() {
 
 const STEPS = [
   ['1', 'Write your goal', '“Ship the pricing page.” “Finish physics chapter 2.” It’s on every page you try to escape to.'],
-  ['2', 'Pick your time', '1, 3, 5 or 10 hours in the browser. 5 hours on iPhone.'],
+  ['2', 'Pick your time', '3, 5, 8 or 12 hours. Your iPhone and browser lock together.'],
   ['3', 'Lock in', 'Everything’s blocked until the timer ends. No pause, no cancel, no “just five minutes”.'],
 ];
 const CATEGORIES = ['Social media', 'YouTube', 'Video and streaming', 'Music', 'News', 'Shopping', 'VPNs and proxies', 'Your own sites'];

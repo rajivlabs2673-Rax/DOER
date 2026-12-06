@@ -14,7 +14,7 @@ export type SharedSettings = {
   categories: Record<CategoryId, boolean>;
   youtubeMode: YoutubeMode;
   customDomains: string[];
-  /** Length of a lock started in the browser, in minutes. A lock from this iPhone is always 5 hours. */
+  /** Lock length in minutes, the same on this iPhone and in the browser. */
   lockMinutes: number;
   theme: string;
   backUrl: string;
@@ -39,8 +39,8 @@ export const YOUTUBE_MODES: { id: YoutubeMode; name: string }[] = [
   { id: 'block', name: 'Block all' },
 ];
 
-/** Browser lock lengths, in minutes: 1, 3, 5 and 10 hours. */
-export const LOCK_LENGTHS = [60, 180, 300, 600];
+/** Lock lengths, in minutes: 3, 5, 8 and 12 hours. The browser extension offers the same. */
+export const LOCK_LENGTHS = [180, 300, 480, 720];
 
 export const THEMES: { id: string; name: string; colors: [string, string] }[] = [
   { id: 'midnight', name: 'Midnight', colors: ['#2a2a2a', '#0d0d0d'] },
