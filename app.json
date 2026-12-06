@@ -11,7 +11,8 @@
     ],
     "ios": {
       "bundleIdentifier": "com.doer.appblocker",
-      "supportsTablet": false,
+      "supportsTablet": true,
+      "requireFullScreen": true,
       "appleTeamId": "2SJN4X7JNZ"
     },
     "plugins": [

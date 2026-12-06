@@ -39,7 +39,7 @@ if [[ "$MODE" == "simulator" ]]; then
 fi
 
 echo "› Building for iPhone"
-xcodebuild "${COMMON[@]}" -destination 'generic/platform=iOS' -allowProvisioningUpdates build -quiet
+xcodebuild "${COMMON[@]}" -destination "id=$IPHONE" -allowProvisioningUpdates -allowProvisioningDeviceRegistration build -quiet
 echo "› Installing on iPhone"
 xcrun devicectl device install app --device "$IPHONE" "$OUT/Build/Products/Release-iphoneos/DOER.app" >/dev/null
 xcrun devicectl device process launch --terminate-existing --device "$IPHONE" com.doer.appblocker >/dev/null
