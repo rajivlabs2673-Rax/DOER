@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
 import {
   Alert,
@@ -25,11 +25,19 @@ import {
   useSettings,
   type SharedSettings,
 } from '../lib/settings';
+import { links } from '../lib/links';
 import { signIn, signOut, syncNow, useAccount } from '../lib/sync';
 import { C, MONO } from '../lib/theme';
 import Native from '../modules/app-blocker';
 import { GlassButton, Segmented } from './Glass';
 import { Vault } from './Vault';
+
+/** Rows in Settings › About: title, address, SF Symbol. */
+const ABOUT_LINKS: [string, string, SymbolViewProps['name']][] = [
+  ['DOER website', links.website, 'globe'],
+  ['Privacy Policy', links.privacy, 'hand.raised'],
+  ['Support', links.support, 'questionmark.circle'],
+];
 
 /** The DNS profile (CleanBrowsing Adult Filter), served by the DOER Supabase project. */
 const PORN_FILTER_URL = 'https://hlkguanglyxyuihmcjgh.supabase.co/functions/v1/dns-profile';
@@ -383,7 +391,7 @@ export function Settings({
               />
               <Text style={styles.small}>
                 {settings.youtubeMode === 'focus'
-                  ? 'Only search and study videos of 4 minutes or more. No home feed, Shorts or recommendations.'
+                  ? 'Only search, and study or work videos of 4 minutes or more. No home feed, Shorts or recommendations.'
                   : settings.youtubeMode === 'study'
                     ? 'YouTube works, but Shorts are blocked.'
                     : 'All of YouTube is blocked.'}
@@ -482,6 +490,23 @@ export function Settings({
                 onValueChange={(on) => change((s) => ({ ...s, testMode: on }))}
               />
             </View>
+          </View>
+
+          {/* ── About ───────────────────────────────────────────── */}
+          <Text style={[styles.label, styles.labelSpaced]}>ABOUT</Text>
+          <View style={[styles.card, styles.listCard]}>
+            {ABOUT_LINKS.map(([title, url, icon], i) => (
+              <Pressable
+                key={title}
+                onPress={() => void Linking.openURL(url)}
+                style={({ pressed }) => [styles.linkRow, i > 0 && styles.divider, pressed && styles.pressed]}
+                accessibilityRole="link"
+              >
+                <SymbolView name={icon} size={17} tintColor={C.muted} />
+                <Text style={[styles.itemTitle, { flex: 1 }]}>{title}</Text>
+                <SymbolView name="arrow.up.right" size={13} tintColor={C.faint} />
+              </Pressable>
+            ))}
           </View>
         </ScrollView>
       </View>
@@ -664,6 +689,7 @@ const styles = StyleSheet.create({
 
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   testRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 22 },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
 
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   input: {

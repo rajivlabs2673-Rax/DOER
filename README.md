@@ -52,7 +52,24 @@ modules/app-blocker/ios/              Native module that stores the lock end tim
 plugins/doer-intents/DoerIntents.swift  The "Is DOER Locked?" Shortcuts action (App Intent)
 plugins/doer-intents/index.js         Config plugin that adds it to the app target
 screen-time-version/                  Full Screen Time version (needs a paid Apple Developer account)
+lib/links.ts                          Website, privacy and support links (Settings › About)
+website/                              The DOER website (landing page, privacy policy, support)
+docs/                                 The built website that GitHub Pages serves (don't edit by hand)
 ```
+
+## Website
+
+Live at https://rajivlabs2673-rax.github.io/DOER/ (privacy policy at `/privacy/`, support at `/support/`).
+It's a small React + Motion site in `website/`, pre-rendered to plain HTML. To change it:
+
+```bash
+cd website
+npm install
+npm run dev      # preview while editing
+npm run build    # rebuilds docs/; commit and push docs/ to publish
+```
+
+Store links, the contact address and the policy date are in `website/src/config.js`.
 
 To change the lock length, edit `LOCK_HOURS` in `src/app/index.tsx`.
 

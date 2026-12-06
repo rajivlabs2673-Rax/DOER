@@ -26,7 +26,7 @@ export const CATEGORIES: { id: CategoryId; name: string; blurb: string }[] = [
   { id: 'social', name: 'Social media', blurb: 'X, TikTok, Instagram, Reddit, Facebook, Snapchat, Threads…' },
   { id: 'music', name: 'Music', blurb: 'Spotify, Apple Music, YouTube Music, SoundCloud (web players)' },
   { id: 'streaming', name: 'Video & streaming', blurb: 'Netflix, Twitch, Prime Video, Disney+, Hulu, Kick…' },
-  { id: 'youtube', name: 'YouTube', blurb: 'Focus mode (study videos only), Shorts only, or all of YouTube' },
+  { id: 'youtube', name: 'YouTube', blurb: 'Focus mode (study and work videos only), Shorts only, or all of YouTube' },
   { id: 'news', name: 'News', blurb: 'News sites and aggregators' },
   { id: 'shopping', name: 'Shopping', blurb: 'Amazon, Flipkart, eBay, Myntra, AliExpress…' },
   { id: 'vpn', name: 'VPN & proxies', blurb: 'VPN and web-proxy sites' },
