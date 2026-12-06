@@ -11,11 +11,9 @@ import react from '@vitejs/plugin-react';
 // - Vercel (it sets VERCEL=1 while building) serves it at the root of its own domain,
 //   so there it's built into dist/ with no prefix.
 const vercel = Boolean(process.env.VERCEL);
-const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
-// The site's full address, for canonical links and share previews (import.meta.env.VITE_SITE_URL).
-process.env.VITE_SITE_URL = vercel
-  ? (vercelHost ? `https://${vercelHost}` : '')
-  : 'https://rajivlabs2673-rax.github.io/DOER';
+// The site's main address, used for canonical links and share previews on both hosts, so search
+// engines treat the Vercel site as the original (import.meta.env.VITE_SITE_URL).
+process.env.VITE_SITE_URL = 'https://doer-rosy.vercel.app';
 
 const pages = JSON.parse(readFileSync(resolve(import.meta.dirname, 'pages.json'), 'utf8'));
 

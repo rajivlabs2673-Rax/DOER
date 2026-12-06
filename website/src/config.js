@@ -1,6 +1,6 @@
 /** Settings for the DOER website. */
 export const site = {
-  /** The site's full address: GitHub Pages, or the Vercel domain when built there (see vite.config.js). */
+  /** The site's main address, on Vercel (set in vite.config.js). */
   url: import.meta.env.VITE_SITE_URL,
   /** Date shown at the top of the privacy policy. Change it whenever the policy changes. */
   legalUpdated: '6 December 2026',

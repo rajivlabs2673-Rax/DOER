@@ -59,7 +59,8 @@ docs/                                 The built website that GitHub Pages serves
 
 ## Website
 
-Live at https://rajivlabs2673-rax.github.io/DOER/ (privacy policy at `/privacy/`, support at `/support/`).
+Live at https://doer-rosy.vercel.app/ (privacy policy at `/privacy/`, support at `/support/`), on Vercel.
+A copy is also served by GitHub Pages at https://rajivlabs2673-rax.github.io/DOER/ from `docs/`.
 It's a small React + Motion site in `website/`, pre-rendered to plain HTML. To change it:
 
 ```bash
