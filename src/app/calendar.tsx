@@ -21,6 +21,7 @@ import { StyleSheet, View } from 'react-native';
 import { ProgressRing } from '../../components/ProgressRing';
 import { StatusBarFade } from '../../components/StatusBarFade';
 import { NewTaskRow, TaskRows } from '../../components/TaskRows';
+import { tapToDismiss } from '../../lib/keyboard';
 import { carryOver, dayOffset, progress, tasksFor, tomorrow, useTasks, useToday, type Task } from '../../lib/tasks';
 
 type Tab = 'today' | 'tomorrow';
@@ -44,9 +45,9 @@ export default function Calendar() {
   const leftover = tasksFor(tasks, yesterday).filter((t) => !t.done);
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screen} {...tapToDismiss}>
       <Host style={styles.screen} colorScheme="dark">
-        <List modifiers={[listStyle('insetGrouped'), scrollDismissesKeyboard('immediately')]}>
+        <List modifiers={[listStyle('insetGrouped'), scrollDismissesKeyboard('never')]}>
           <Section>
             <VStack
               alignment="leading"

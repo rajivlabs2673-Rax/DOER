@@ -12,6 +12,7 @@ import { StatusBarFade } from '../../components/StatusBarFade';
 import { Settings } from '../../components/Settings';
 import { SmartPlan } from '../../components/SmartPlan';
 import { NewTaskRow, TaskRows } from '../../components/TaskRows';
+import { tapToDismiss } from '../../lib/keyboard';
 import { refreshLock, useLock } from '../../lib/lockState';
 import { useStreak } from '../../lib/streak';
 import { syncNow } from '../../lib/sync';
@@ -87,9 +88,9 @@ export default function Home() {
   const clockDot = Math.floor((clockSpace / dotMatrixWidth('0:00:00', 10)) * 10 * 10) / 10;
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screen} {...tapToDismiss}>
       <Host style={styles.screen} colorScheme="dark">
-        <List modifiers={[listStyle('insetGrouped'), scrollDismissesKeyboard('immediately')]}>
+        <List modifiers={[listStyle('insetGrouped'), scrollDismissesKeyboard('never')]}>
           {/* Wordmark, status, settings */}
           <Section>
             <VStack modifiers={clear}>

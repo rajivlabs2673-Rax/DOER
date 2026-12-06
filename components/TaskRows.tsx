@@ -25,6 +25,7 @@ import {
   onSubmit,
   padding,
   shapes,
+  strikethrough,
   submitLabel,
 } from "@expo/ui/swift-ui/modifiers";
 import type { TextFieldRef } from "@expo/ui/swift-ui";
@@ -32,6 +33,7 @@ import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 
+import { noteFieldActivity } from "../lib/keyboard";
 import {
   addStep,
   addTask,
@@ -180,12 +182,15 @@ function TaskRow({ task }: { task: Task }) {
                 maxLength={200}
                 onFocusChange={(focused) => {
                   setEditing(focused);
-                  if (!focused) save();
+                  if (focused) noteFieldActivity();
+                  else save();
                 }}
+                onSelectionChange={noteFieldActivity}
                 modifiers={[
                   submitLabel("done"),
                   onSubmit(save),
                   foregroundStyle(task.done ? MUTED : "#FFFFFF"),
+                  strikethrough({ isActive: task.done, pattern: "solid", color: MUTED }),
                 ]}
               />
               {task.note ? (
@@ -264,13 +269,16 @@ function StepRow({ taskId, step }: { taskId: string; step: Step }) {
           maxLength={200}
           onFocusChange={(focused) => {
             setEditing(focused);
-            if (!focused) save();
+            if (focused) noteFieldActivity();
+            else save();
           }}
+          onSelectionChange={noteFieldActivity}
           modifiers={[
             submitLabel("done"),
             onSubmit(save),
             font({ textStyle: "subheadline" }),
             foregroundStyle(step.done ? MUTED : "#FFFFFF"),
+            strikethrough({ isActive: step.done, pattern: "solid", color: MUTED }),
           ]}
         />
       </HStack>
@@ -321,6 +329,8 @@ export function NewTaskRow({
         placeholder={placeholder}
         maxLength={200}
         onTextChange={(t) => setTyped(!!t.trim())}
+        onFocusChange={(focused) => focused && noteFieldActivity()}
+        onSelectionChange={noteFieldActivity}
         modifiers={[submitLabel("done"), onSubmit(add)]}
       />
       {typed ? (
