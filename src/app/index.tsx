@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { DotMatrix, dotMatrixWidth } from '../../components/DotMatrix';
-import { GlassButton, GlassIconButton } from '../../components/Glass';
+import { GlassButton, GlassIconButton, Segmented } from '../../components/Glass';
 import { ProgressRing } from '../../components/ProgressRing';
 import { StatusBarFade } from '../../components/StatusBarFade';
 import { Settings } from '../../components/Settings';
@@ -61,10 +61,8 @@ export default function Home() {
     return () => clearInterval(id);
   }, [lockEndsAt]);
 
-  const lock = (minutes: number) => {
-    // The chosen length becomes the default here and in the browser.
-    if (minutes !== lockMinutes) updateSettings((s) => ({ ...s, lockMinutes: minutes }));
-    Lock.startLock(minutes * 60);
+  const lockNow = () => {
+    Lock.startLock(lockMinutes * 60);
     refreshLock();
     setNow(Date.now());
     void syncNow(refreshLock);
@@ -73,24 +71,22 @@ export default function Home() {
 
   const startPermanentBlock = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    const hours = lockMinutes / 60;
     Alert.alert(
-      'Start Permanent Blocker?',
-      'Your blocked apps and your browsers will be locked. This can’t be stopped early.',
+      `Lock for ${hours} hours?`,
+      'Your blocked apps and your browsers stay locked until the countdown ends. It can’t be stopped early.',
       [
-        ...LOCK_LENGTHS.map((m) => ({
-          text: `Lock for ${m / 60} Hours`,
-          style: 'destructive' as const,
-          onPress: () => lock(m),
-        })),
-        { text: 'Cancel', style: 'cancel' as const },
+        { text: 'Cancel', style: 'cancel' },
+        { text: `Lock for ${hours} Hours`, style: 'destructive', onPress: lockNow },
       ],
     );
   };
 
   // Size the countdown dots so "0:00:00" fills the cell.
-  const clock = formatCountdown(remaining);
+  const twoDigitHours = (locked ? lockTotal : LOCK_MS) >= 10 * 60 * 60 * 1000;
+  const clock = formatCountdown(remaining, twoDigitHours);
   const clockSpace = width - LIST_INSET * 2 - CELL_PAD * 2;
-  const clockDot = Math.floor((clockSpace / dotMatrixWidth('0:00:00', 10)) * 10 * 10) / 10;
+  const clockDot = Math.floor((clockSpace / dotMatrixWidth(twoDigitHours ? '00:00:00' : '0:00:00', 10)) * 10 * 10) / 10;
 
   return (
     <View style={styles.screen} {...tapToDismiss}>
@@ -123,12 +119,23 @@ export default function Home() {
                   <View style={styles.clock}>
                     <DotMatrix text={clock} dot={clockDot} color={locked ? C.white : C.dotIdle} offColor={C.dotOff} />
                   </View>
-                  <View style={styles.track}>
-                    <View style={[styles.fill, { width: `${lockProgress * 100}%` }]} />
-                  </View>
-                  <Text style={styles.caption}>
-                    {locked ? `Everything unlocks at ${formatTime(lockEndsAt!)}. Stay with it.` : 'Ready when you are.'}
-                  </Text>
+                  {locked ? (
+                    <>
+                      <View style={styles.track}>
+                        <View style={[styles.fill, { width: `${lockProgress * 100}%` }]} />
+                      </View>
+                      <Text style={styles.caption}>{`Everything unlocks at ${formatTime(lockEndsAt!)}. Stay with it.`}</Text>
+                    </>
+                  ) : (
+                    <>
+                      <Segmented
+                        options={LOCK_LENGTHS.map((m) => ({ id: String(m), name: `${m / 60}h` }))}
+                        value={String(lockMinutes)}
+                        onChange={(id) => updateSettings((s) => ({ ...s, lockMinutes: Number(id) }))}
+                      />
+                      <Text style={styles.caption}>The same length locks your browsers too.</Text>
+                    </>
+                  )}
                 </View>
               </RNHostView>
             </VStack>
@@ -150,7 +157,7 @@ export default function Home() {
                   <Text style={styles.note}>
                     {locked
                       ? 'Opening a blocked app brings you back here until the countdown ends.'
-                      : 'Locks your blocked apps and browsers for 3, 5, 8 or 12 hours. It can’t be stopped early.'}
+                      : `Locks your blocked apps and browsers for ${lockMinutes / 60} hours. It can’t be stopped early.`}
                   </Text>
                 </View>
               </RNHostView>
@@ -200,9 +207,10 @@ export default function Home() {
   );
 }
 
-function formatCountdown(ms: number) {
+/** "4:59:59", or "11:59:59" / "09:59:59" for locks of 10 hours or more (same width all the way down). */
+function formatCountdown(ms: number, twoDigitHours: boolean) {
   const total = Math.max(0, Math.ceil(ms / 1000));
-  const h = Math.min(9, Math.floor(total / 3600));
+  const h = String(Math.floor(total / 3600)).padStart(twoDigitHours ? 2 : 1, '0');
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
   return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
