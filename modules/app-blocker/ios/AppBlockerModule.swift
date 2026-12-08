@@ -41,6 +41,11 @@ public class AppBlockerModule: Module {
       return start > 0 ? start * 1000 : nil
     }
 
+    /// Shows, moves or removes the Lock Screen countdown to match the lock. Call when the app opens.
+    Function("syncLiveActivity") {
+      LockLiveActivity.sync()
+    }
+
     /// Random secret the Shortcuts action uses to ask the server about browser locks.
     Function("getDeviceKey") { () -> String in
       if let key = UserDefaults.standard.string(forKey: Self.deviceKeyKey), key.count >= 32 {
@@ -89,6 +94,7 @@ public class AppBlockerModule: Module {
       defaults.set(min(start, now), forKey: startKey)
     }
     defaults.set(end, forKey: lockKey)
+    LockLiveActivity.sync()
     return end
   }
 }

@@ -243,13 +243,17 @@ export function Settings({
               'Block apps during a lock',
               'Instagram, X, TikTok…',
               <>
-                <Text style={styles.body}>Opening one of these apps during a lock sends you straight back to DOER.</Text>
+                <Text style={styles.body}>
+                  Opening one of these apps during a lock sends you straight back to DOER. Add Shortcuts itself to the
+                  list too: then the automation can’t be changed or turned off until the lock ends.
+                </Text>
                 <Steps
                   steps={[
                     'Open Shortcuts › Automation › New Automation › App',
-                    'Choose Instagram, X and TikTok, tick Is Opened and Run Immediately, then Next',
+                    'Choose the apps to block (Instagram, X, TikTok…) and Shortcuts itself, tick Is Opened and Run Immediately, then Next',
                     'New Blank Automation › add “Is DOER Locked?”',
                     'Add “If” (Is DOER Locked? is true) and inside it add “Open App” › DOER',
+                    'Already set up? Open the automation and add Shortcuts to its apps',
                   ]}
                 />
                 <BigButton label="Open Shortcuts" onPress={() => void Linking.openURL('shortcuts://')} />

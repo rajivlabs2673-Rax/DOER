@@ -21,6 +21,8 @@ export default function RootLayout() {
 
   // Sync with DOER in the browser: on open, when coming back to the app, every minute, and after changes.
   useEffect(() => {
+    // Also brings back the Lock Screen countdown if iOS ended it (after 8 hours, or an app update).
+    refreshLock();
     setOnLocalChange(() => syncSoon(refreshLock));
     setOnSettingsChange(() => syncSoon(refreshLock));
     // Unfinished to-dos from earlier days move to today, after syncing so a to-do finished elsewhere stays put.

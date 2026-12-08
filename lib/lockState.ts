@@ -9,6 +9,12 @@ let snap: LockSnap = { endsAt: Lock.getLockEndsAt(), startedAt: Lock.getLockStar
 const listeners = new Set<() => void>();
 
 export function refreshLock() {
+  // Keeps the Lock Screen countdown matching the lock (starts, moves or removes it).
+  try {
+    Lock.syncLiveActivity();
+  } catch {
+    // An older build without Live Activities.
+  }
   const endsAt = Lock.getLockEndsAt();
   const startedAt = Lock.getLockStartedAt();
   if (endsAt !== snap.endsAt || startedAt !== snap.startedAt) {

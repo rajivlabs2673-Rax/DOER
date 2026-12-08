@@ -13,7 +13,10 @@
       "bundleIdentifier": "com.doer.appblocker",
       "supportsTablet": true,
       "requireFullScreen": true,
-      "appleTeamId": "2SJN4X7JNZ"
+      "appleTeamId": "2SJN4X7JNZ",
+      "infoPlist": {
+        "NSSupportsLiveActivities": true
+      }
     },
     "plugins": [
       [
@@ -41,7 +44,8 @@
           "speechRecognitionPermission": "DOER turns what you say into to-dos. Your speech is processed by Apple."
         }
       ],
-      "expo-router"
+      "expo-router",
+      "@bacons/apple-targets"
     ],
     "backgroundColor": "#141414",
     "scheme": "doer"
