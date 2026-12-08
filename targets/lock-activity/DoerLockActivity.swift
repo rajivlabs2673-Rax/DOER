@@ -181,17 +181,11 @@ private struct DotCountdown: View {
       Text(timerInterval: range, countsDown: true)
         .font(.custom("DOERDotsGrid-Regular", size: size))
         .foregroundColor(Palette.dotOff)
-      // Lit dots: bright at the top, a little darker below, with a soft glow, so they look raised.
+      // Lit dots, one plain colour: a gradient or a glow on a timer makes iOS show a still picture
+      // of it, so the countdown would freeze. The shading is in the font itself.
       Text(timerInterval: range, countsDown: true)
         .font(.custom("DOERDots-Regular", size: size))
-        .foregroundStyle(
-          LinearGradient(
-            colors: [Color(white: 0.97), Color(white: 0.82), Color(white: 0.66)],
-            startPoint: .top,
-            endPoint: .bottom
-          )
-        )
-        .shadow(color: Color.white.opacity(0.22), radius: 5)
+        .foregroundColor(Color(white: 0.94))
     }
     .multilineTextAlignment(.leading)
     .lineLimit(1)
