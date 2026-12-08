@@ -80,7 +80,7 @@ const MOMENTS = [
   {
     id: 'iphone',
     title: 'Your iPhone locks too.',
-    body: 'Start a lock on your laptop or your phone. Instagram, TikTok and the rest are shielded on both until the time is up.',
+    body: 'Start a lock on your laptop or your phone. Instagram, TikTok and the rest are shielded on both until the time is up, and the countdown sits on your Lock Screen the whole time.',
     phone: 'img/shots/iphone-home.jpg',
     label: 'DOER on iPhone: locked, 2 hours 47 minutes left, 2 of 4 to-dos done.',
   },
@@ -363,6 +363,7 @@ function Features() {
         <ul className="points">
           <li>Sign in with Google, only if you want sync</li>
           <li>Opening a blocked app brings you back to DOER</li>
+          <li>The countdown stays on your Lock Screen, like a timer</li>
           <li>Settings can’t change while a lock runs</li>
         </ul>
       </Feature>
@@ -380,7 +381,7 @@ function Shield() {
       <div className="shield-rows">
         <div><b>Page check</b><span>New sites no list knows yet are caught from what’s on the page.</span></div>
         <div><b>SafeSearch forced</b><span>On Google, Bing and DuckDuckGo, with YouTube Restricted Mode.</span></div>
-        <div><b>Can’t be switched off</b><span>Not during a lock, not after. That’s the point.</span></div>
+        <div><b>Can’t be switched off</b><span>Not during a lock, not after. Taking away DOER’s site access doesn’t open anything either.</span></div>
       </div>
     </div>
   );
@@ -421,6 +422,7 @@ export const FAQ = [
   ['Which browsers does it work in?', 'Chrome, Arc, Comet, Edge, Brave and Opera, plus Firefox and Safari. Install it in every browser you use, since a browser without DOER isn’t blocked.'],
   ['Do I need an account?', 'No. Everything works without one. Signing in with Google is only for syncing a lock, your to-dos and settings between your iPhone and your browsers.'],
   ['Can I still watch study or work videos on YouTube?', 'Yes. In Focus mode a video plays when it’s 4 minutes or longer and clearly about a school subject or a work skill, like fundraising, sales, design, code or editing. Shorts and recommendations stay hidden.'],
+  ['What if I turn off DOER’s site access in my browser?', 'It doesn’t help. Blocked sites and porn stay blocked without it, and during a lock every site is paused until you turn access back on.'],
   ['What about VPNs?', 'During a lock, DOER switches off VPN and proxy extensions in your browser and switches them back on afterwards. VPN sites are blocked too.'],
   ['Does DOER see what I browse?', 'No. Pages are checked on your device and nothing about your browsing leaves it.'],
 ];
