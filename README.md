@@ -1,8 +1,21 @@
 # DOER
 
-A personal study blocker for iPhone, built with React Native + Expo. It works with a **free** Apple account.
+DOER 2 is an app for all your goals, built with React Native + Expo. It works with a **free** Apple account.
+One goal is the main goal and comes first every day; the others wait on the Goals tab until you resume them.
 
-## How it works
+## DOER 2
+
+- **Today:** the main goal and its next fixed date (a practical, a paper), your votes and streak, one big **Start Focus** button, **Must do** (the daily minimum, then the next task of your plan), **Pushed again** (anything rolled over 3 or more times), **Mine** (your own to-dos, typed or spoken), **Body** (today's gym session from your split, with the week's dots, and today's run), and the lock.
+- **Focus:** a full-screen count-up timer in dot-matrix. Press and hold to stop (haptics build as you hold), then pick Finished, Carry on later or I'm stuck. Minutes save themselves. **Start badly** runs a 10-minute version. **Park an idea** saves a new idea for later.
+- **Goals:** every goal, with the main goal's plan grouped by practical or paper, tasks done and left, and a forecast: "at this pace you finish on 18 Feb, 6 days before the deadline". No percentages. Marks from timed papers sit beside an 85% checkpoint. Tap to tick, press and hold to do an item today, edit or delete it. Pause, rename or make any goal the main one.
+- **Log:** written by itself. This week's focused time, tasks done, gym days, runs and daily-minimum days; the last 7 days; the most-pushed tasks; marks from timed papers; parked ideas.
+- **Streak:** days the daily minimum was done, with one missed day a week forgiven.
+- **Fresh start:** shown once on the first open (and in Settings). It clears every old to-do, streak day and log on the phone, and, if you're signed in, in your account too, so the browser extension starts clean. Goals and the plan stay.
+- **Claude controls the plan from chat** by writing to the `goals` and `plan_items` tables in Supabase; the app picks changes up live (realtime) and on every sync. Must-dos are normal to-dos with `source = 'claude'`, so they show in the browser extension too. Everything Claude sets can be edited or deleted in the app.
+- Goals and plans come from your account (written by Claude, or added on the Goals tab); nothing personal is in the code.
+- The database changes are in `supabase/011_doer_v2_goals.sql`. Until they're applied, the app still works and syncs to-dos as before.
+
+## How the lock works
 
 - **Permanent Blocker** shows a warning first. If you confirm, it asks for **3, 5, 8 or 12 hours** and starts the lock with a live countdown. The lock can't be stopped early.
 - **Shortcuts does the blocking.** DOER adds a Shortcuts action called **"Is DOER Locked?"**. A Personal Automation runs it whenever you open a distracting app and, during a lock, sends you straight back to DOER.
@@ -32,10 +45,10 @@ The same steps are shown in the app's Settings, with an **Open Shortcuts** butto
 ## Project layout
 
 ```
-src/app/_layout.tsx                   Native tab bar (Home, Calendar), sync, roll-over, streak
+src/app/_layout.tsx                   Native tab bar (Today, Goals, Log), sync, roll-over, streak
 src/app/index.tsx                     Home: dot-matrix countdown, Permanent Blocker, today’s to-dos
 components/DotMatrix.tsx              LED-style dot text, matching the logo
-src/app/calendar.tsx                  Today, plan tomorrow, last 14 days (Swift Charts)
+src/app/goals.tsx, log.tsx                  Today, plan tomorrow, last 14 days (Swift Charts)
 components/TaskRows.tsx               Native SwiftUI to-do rows: swipe to delete, tap to edit, hold for menu
 components/ProgressRing.tsx, Celebration.tsx  Progress ring and the 100% celebration
 lib/sync.ts                           Google sign-in and lock/to-do/settings sync (Supabase project "DOER")

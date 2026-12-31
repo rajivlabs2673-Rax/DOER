@@ -21,7 +21,34 @@ export type Task = {
   deleted: boolean;
   /** Sub-to-dos. Most to-dos have none. When every step is ticked, the to-do is done. */
   steps: Step[];
+  /** Who added it: you, or Claude from your plan (a must-do). */
+  source: 'me' | 'claude';
+  /** The goal it moves forward, if any. */
+  goalId: string | null;
+  /** The plan item it comes from, if any. */
+  planItemId: string | null;
+  /** How many times it rolled over or was moved to a later day without being done. */
+  pushCount: number;
+  /** Minutes of focus logged on it. */
+  minutes: number;
 };
+
+/** Daily-minimum copies are made fresh each day, so they never roll over. */
+export const isDailyCopy = (t: Pick<Task, 'id'>) => t.id.startsWith('daily-');
+
+/** Fills in the DOER 2 fields for to-dos saved by older versions or the browser extension. */
+export function cleanTask(t: Task): Task {
+  return {
+    ...t,
+    note: typeof t.note === 'string' ? t.note : '',
+    steps: cleanSteps(t.steps),
+    source: t.source === 'claude' ? 'claude' : 'me',
+    goalId: typeof t.goalId === 'string' ? t.goalId : null,
+    planItemId: typeof t.planItemId === 'string' ? t.planItemId : null,
+    pushCount: Number.isFinite(t.pushCount) ? Math.max(0, Math.min(1000, Math.floor(t.pushCount))) : 0,
+    minutes: Number.isFinite(t.minutes) ? Math.max(0, Math.floor(t.minutes)) : 0,
+  };
+}
 
 const MAX_STEPS = 30;
 
@@ -55,7 +82,7 @@ function load(): Task[] {
     return Array.isArray(list)
       ? list
           .filter((t) => t && typeof t.id === 'string' && typeof t.day === 'string')
-          .map((t: Task) => ({ ...t, steps: cleanSteps(t.steps) }))
+          .map((t: Task) => cleanTask(t))
       : [];
   } catch {
     return [];
@@ -97,7 +124,7 @@ export function useTasks() {
   return useSyncExternalStore(subscribe, getTasks);
 }
 
-const newId = () => {
+export const newId = () => {
   const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
   if (c?.randomUUID) return c.randomUUID();
   const hex = (n: number) =>
@@ -105,9 +132,12 @@ const newId = () => {
   return `${hex(8)}-${hex(4)}-4${hex(3)}-${'89ab'[Math.floor(Math.random() * 4)]}${hex(3)}-${hex(12)}`;
 };
 
-export function addTask(day: string, text: string, note = '', steps: string[] = []) {
+export type TaskExtra = { id?: string; source?: 'me' | 'claude'; goalId?: string | null; planItemId?: string | null };
+
+export function addTask(day: string, text: string, note = '', steps: string[] = [], extra: TaskExtra = {}) {
   const clean = text.trim().slice(0, 200);
   if (!clean) return;
+  if (extra.id && tasks.some((t) => t.id === extra.id)) return;
   const stepList = steps
     .map((s) => s.trim().slice(0, 200))
     .filter(Boolean)
@@ -117,7 +147,7 @@ export function addTask(day: string, text: string, note = '', steps: string[] = 
   updateTasks((list) => [
     ...list,
     {
-      id: newId(),
+      id: extra.id ?? newId(),
       day,
       text: clean,
       note: note.trim().slice(0, 1000),
@@ -127,8 +157,25 @@ export function addTask(day: string, text: string, note = '', steps: string[] = 
       updatedAt: now,
       deleted: false,
       steps: stepList,
+      source: extra.source ?? 'me',
+      goalId: extra.goalId ?? null,
+      planItemId: extra.planItemId ?? null,
+      pushCount: 0,
+      minutes: 0,
     },
   ]);
+}
+
+/** Adds focus minutes to a to-do (from the focus timer). */
+export function addMinutes(id: string, minutes: number) {
+  if (minutes <= 0) return;
+  const now = Date.now();
+  updateTasks((list) => list.map((t) => (t.id === id ? { ...t, minutes: t.minutes + Math.round(minutes), updatedAt: now } : t)));
+}
+
+/** Fresh start: forgets every to-do on this phone. Nothing is sent from here. */
+export function clearAllTasks() {
+  updateTasks(() => [], true);
 }
 
 export function setDone(id: string, done: boolean) {
@@ -191,7 +238,13 @@ export function editTask(id: string, text: string, note: string) {
 /** Move a to-do to another day ("Do Tomorrow" / "Do Today"). Syncs like any other change. */
 export function moveTask(id: string, day: string) {
   const now = Date.now();
-  updateTasks((list) => list.map((t) => (t.id === id && t.day !== day ? { ...t, day, updatedAt: now } : t)));
+  updateTasks((list) =>
+    list.map((t) =>
+      t.id === id && t.day !== day
+        ? { ...t, day, pushCount: t.pushCount + (day > t.day && !t.done ? 1 : 0), updatedAt: now }
+        : t,
+    ),
+  );
 }
 
 export function deleteTask(id: string) {
@@ -204,7 +257,11 @@ export function carryOver(fromDay: string) {
   const now = Date.now();
   const to = today();
   updateTasks((list) =>
-    list.map((t) => (t.day === fromDay && !t.done && !t.deleted ? { ...t, day: to, updatedAt: now } : t)),
+    list.map((t) =>
+      t.day === fromDay && !t.done && !t.deleted && !isDailyCopy(t)
+        ? { ...t, day: to, pushCount: t.pushCount + 1, updatedAt: now }
+        : t,
+    ),
   );
 }
 
@@ -214,14 +271,14 @@ export function carryOver(fromDay: string) {
  */
 export function rollOver() {
   const to = today();
-  if (!tasks.some((t) => t.day < to && !t.done && !t.deleted)) return 0;
+  if (!tasks.some((t) => t.day < to && !t.done && !t.deleted && !isDailyCopy(t))) return 0;
   const now = Date.now();
   let moved = 0;
   updateTasks((list) =>
     list.map((t) => {
-      if (t.day >= to || t.done || t.deleted) return t;
+      if (t.day >= to || t.done || t.deleted || isDailyCopy(t)) return t;
       moved++;
-      return { ...t, day: to, updatedAt: now };
+      return { ...t, day: to, pushCount: t.pushCount + 1, updatedAt: now };
     }),
   );
   return moved;

@@ -1,77 +1,141 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
 import { Celebration } from '../../components/Celebration';
+import { FocusScreen } from '../../components/FocusScreen';
+import { FreshStartPrompt } from '../../components/FreshStart';
+import { sessions } from '../../lib/focus';
+import { dailyTaskId, goals, plan, reconcile, seedOnce } from '../../lib/goals';
+import { habits, logFor } from '../../lib/habits';
 import { refreshLock } from '../../lib/lockState';
+import { proofs } from '../../lib/proof';
 import { setOnSettingsChange } from '../../lib/settings';
 import { markDayComplete, unmarkDay } from '../../lib/streak';
-import { syncNow, syncSoon } from '../../lib/sync';
-import { progress, rollOver, setOnLocalChange, tasksFor, useJustCompleted, useTasks, useToday } from '../../lib/tasks';
+import { listenLive, syncNow, syncSoon } from '../../lib/sync';
+import { isDailyCopy, rollOver, setDone, setOnLocalChange, tasksFor, useTasks, useToday } from '../../lib/tasks';
 import { C } from '../../lib/theme';
 
-/** Two native iOS tabs, Home and Calendar, plus the work every screen shares: sync, roll-over, streak. */
+// The starting goals and plan, once, before the first screen draws.
+seedOnce();
+
+/** After syncing: move unfinished to-dos to today, then put today's must-dos on it. */
+const afterSync = () => {
+  rollOver();
+  reconcile();
+};
+
+/**
+ * Three native iOS tabs (Today, Goals, Log), plus the work every screen shares:
+ * sync, roll-over, today's must-dos, the streak, the focus timer and the one-time Fresh start.
+ */
 export default function RootLayout() {
   const tasks = useTasks();
   const day = useToday();
+  const goalList = goals.use();
+  const items = plan.use();
+  const habitLogs = habits.useLive();
   const todayTasks = tasksFor(tasks, day);
-  const p = progress(todayTasks);
-  const [celebrate, closeCelebrate] = useJustCompleted(todayTasks);
+  const daily = todayTasks.filter(isDailyCopy);
+  // The streak and the celebration follow the daily minimum (or every to-do, if there's no minimum).
+  const counted = daily.length > 0 ? daily : todayTasks;
+  const doneCount = counted.filter((t) => t.done).length;
+  const allDone = counted.length > 0 && doneCount === counted.length;
+  const [celebrate, closeCelebrate] = useJustCompleted(counted.length, doneCount);
 
-  // Sync with DOER in the browser: on open, when coming back to the app, every minute, and after changes.
+  // Sync with DOER in the browser (and with Claude's changes): on open, when coming back, every minute,
+  // after changes, and straight away when the plan changes on the server.
   useEffect(() => {
-    // Also brings back the Lock Screen countdown if iOS ended it (after 8 hours, or an app update).
     refreshLock();
-    setOnLocalChange(() => syncSoon(refreshLock));
-    setOnSettingsChange(() => syncSoon(refreshLock));
-    // Unfinished to-dos from earlier days move to today, after syncing so a to-do finished elsewhere stays put.
-    void syncNow(refreshLock).finally(rollOver);
+    const soon = () => syncSoon(refreshLock);
+    const collections = [goals, plan, sessions, habits, proofs] as const;
+    setOnLocalChange(soon);
+    setOnSettingsChange(soon);
+    for (const c of collections) c.onLocalChange(soon);
+    reconcile();
+    void syncNow(refreshLock).finally(afterSync);
+    const stopLive = listenLive(() => void syncNow(refreshLock).finally(afterSync));
     let active = true;
     const sub = AppState.addEventListener('change', (s) => {
       active = s === 'active';
       if (active) {
         refreshLock();
-        void syncNow(refreshLock).finally(rollOver);
+        void syncNow(refreshLock).finally(afterSync);
       }
     });
-    const id = setInterval(() => active && void syncNow(refreshLock), 60_000);
+    const id = setInterval(() => active && void syncNow(refreshLock).finally(afterSync), 60_000);
     return () => {
       sub.remove();
       clearInterval(id);
+      stopLive();
       setOnLocalChange(null);
       setOnSettingsChange(null);
+      for (const c of collections) c.onLocalChange(null);
     };
   }, []);
 
-  // At midnight (app left open), yesterday's unfinished to-dos move to the new day.
+  // At midnight (app left open), yesterday's unfinished to-dos move over and today's must-dos appear.
   const firstDay = useRef(day);
   useEffect(() => {
-    if (day !== firstDay.current) rollOver();
+    if (day !== firstDay.current) afterSync();
   }, [day]);
 
-  // Every to-do of the day done: today counts toward the streak. Un-tick one (or add a new one) and it doesn't.
+  // When the plan or goals change (here or from Claude), Today follows.
   useEffect(() => {
-    if (todayTasks.length > 0 && p.pct === 100) markDayComplete(day);
+    reconcile(day);
+  }, [goalList, items, tasks, day]);
+
+  // Logging gym or a run ticks "Move" in the daily minimum.
+  const moved = !!(logFor(habitLogs, 'gym', day) || logFor(habitLogs, 'run', day));
+  useEffect(() => {
+    if (!moved) return;
+    for (const p of items) {
+      if (!p.daily || p.deleted || !/^move\b/i.test(p.text)) continue;
+      const t = tasks.find((x) => x.id === dailyTaskId(p.id, day));
+      if (t && !t.done) setDone(t.id, true);
+    }
+  }, [moved, items, tasks, day]);
+
+  useEffect(() => {
+    if (allDone) markDayComplete(day);
     else unmarkDay(day);
-  }, [day, todayTasks.length, p.pct]);
+  }, [day, allDone]);
 
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
       <NativeTabs tintColor={C.white}>
         <NativeTabs.Trigger name="index">
-          <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
+          <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf={{ default: 'sun.max', selected: 'sun.max.fill' }} md="today" />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="calendar">
-          <NativeTabs.Trigger.Label>Calendar</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf={{ default: 'calendar', selected: 'calendar' }} md="calendar_today" />
+        <NativeTabs.Trigger name="goals">
+          <NativeTabs.Trigger.Label>Goals</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf={{ default: 'scope', selected: 'scope' }} md="flag" />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="log">
+          <NativeTabs.Trigger.Label>Log</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf={{ default: 'chart.bar', selected: 'chart.bar.fill' }} md="bar_chart" />
         </NativeTabs.Trigger>
       </NativeTabs>
-      {celebrate && <Celebration count={todayTasks.length} onClose={closeCelebrate} />}
+      {celebrate && <Celebration count={counted.length} onClose={closeCelebrate} />}
+      <FocusScreen />
+      <FreshStartPrompt />
     </View>
   );
+}
+
+/** True right after the counted list goes from not-done to all done while the app is open. */
+function useJustCompleted(total: number, done: number) {
+  const [celebrate, setCelebrate] = useState(false);
+  const prev = useRef<{ total: number; done: number } | null>(null);
+  useEffect(() => {
+    const before = prev.current;
+    if (before && total > 0 && done === total && before.done < before.total && done > before.done) setCelebrate(true);
+    prev.current = { total, done };
+  }, [total, done]);
+  return [celebrate, () => setCelebrate(false)] as const;
 }
 
 const styles = StyleSheet.create({

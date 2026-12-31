@@ -4,6 +4,8 @@
  * - Lock: one per account. Whichever device's lock ends later wins, so a lock started
  *   on either one applies to both. Nothing can shorten it (the server refuses that too).
  * - Tasks: every device keeps the full list; the newest edit of each task wins.
+ * - Goals, plan, focus sessions, gym and runs, proof (DOER 2): the same, one table each.
+ *   Claude changes goals and the plan from chat by writing to those tables; the app picks it up live.
  */
 import 'react-native-url-polyfill/auto';
 
@@ -12,8 +14,12 @@ import * as WebBrowser from 'expo-web-browser';
 import { useSyncExternalStore } from 'react';
 
 import Native from '../modules/app-blocker';
+import { sessions } from './focus';
+import { goals, plan } from './goals';
+import { habits } from './habits';
+import { proofs } from './proof';
 import { adoptSettings, getStoredSettings } from './settings';
-import { cleanSteps, dayOffset, getTasks, today, updateTasks, type Task } from './tasks';
+import { cleanTask, dayOffset, getTasks, today, updateTasks, type Task } from './tasks';
 
 const SUPABASE_URL = 'https://hlkguanglyxyuihmcjgh.supabase.co';
 // Public by design: it only allows what the database rules allow (each person sees only their own rows).
@@ -163,7 +169,17 @@ type TaskRow = {
   deleted: boolean;
   steps?: unknown;
   synced_at: string;
+  source?: string;
+  goal_id?: string | null;
+  plan_item_id?: string | null;
+  push_count?: number;
+  minutes?: number;
 };
+
+// False once the server says the tasks table doesn't have the DOER 2 columns yet.
+let taskV2 = true;
+const isMissingColumn = (e: { code?: string; message?: string }) =>
+  e.code === 'PGRST204' || e.code === '42703' || /column/i.test(e.message ?? '');
 
 const toRow = (t: Task, userId: string) => ({
   user_id: userId,
@@ -177,20 +193,29 @@ const toRow = (t: Task, userId: string) => ({
   updated_at: t.updatedAt,
   deleted: t.deleted,
   steps: t.steps,
+  ...(taskV2
+    ? { source: t.source, goal_id: t.goalId, plan_item_id: t.planItemId, push_count: t.pushCount, minutes: t.minutes }
+    : {}),
 });
 
-const fromRow = (r: TaskRow): Task => ({
-  id: r.id,
-  day: r.day,
-  text: r.text,
-  note: r.note ?? '',
-  done: r.done,
-  doneAt: r.done_at === null ? null : Number(r.done_at),
-  createdAt: Number(r.created_at),
-  updatedAt: Number(r.updated_at),
-  deleted: r.deleted,
-  steps: cleanSteps(r.steps),
-});
+const fromRow = (r: TaskRow): Task =>
+  cleanTask({
+    id: r.id,
+    day: r.day,
+    text: r.text,
+    note: r.note ?? '',
+    done: r.done,
+    doneAt: r.done_at === null ? null : Number(r.done_at),
+    createdAt: Number(r.created_at),
+    updatedAt: Number(r.updated_at),
+    deleted: r.deleted,
+    steps: r.steps as Task['steps'],
+    source: r.source === 'claude' ? 'claude' : 'me',
+    goalId: r.goal_id ?? null,
+    planItemId: r.plan_item_id ?? null,
+    pushCount: Number(r.push_count ?? 0),
+    minutes: Number(r.minutes ?? 0),
+  });
 
 let running: Promise<void> | null = null;
 
@@ -236,6 +261,7 @@ async function runSync(onLockChanged: () => void) {
     await syncLock(s.user.id, onLockChanged);
     await syncSettings(s.user.id);
     await syncTasks(s.user.id);
+    for (const c of [goals, plan, sessions, habits, proofs]) await c.sync(sb(), s.user.id);
     setAccount({ email: s.user.email ?? 'Signed in', lastSync: Date.now(), error: null });
   } catch (e) {
     setAccount({ email: s.user.email ?? 'Signed in', error: friendly(e) });
@@ -312,7 +338,7 @@ async function syncTasks(userId: string) {
   for (let page = 0; page < 20; page++) {
     let q = sb()
       .from('tasks')
-      .select('id, day, text, note, done, done_at, created_at, updated_at, deleted, steps, synced_at')
+      .select('*')
       .gte('day', oldest)
       .order('synced_at', { ascending: true })
       .range(page * 1000, page * 1000 + 999);
@@ -345,9 +371,16 @@ async function syncTasks(userId: string) {
   const dirty = local.filter((t) => state.versions[t.id] !== t.updatedAt);
   for (let i = 0; i < dirty.length; i += 200) {
     const chunk = dirty.slice(i, i + 200);
-    const { error } = await sb()
+    let { error } = await sb()
       .from('tasks')
       .upsert(chunk.map((t) => toRow(t, userId)), { onConflict: 'user_id,id' });
+    if (error && taskV2 && isMissingColumn(error)) {
+      // The server hasn't got the DOER 2 columns yet: send the to-dos without them.
+      taskV2 = false;
+      ({ error } = await sb()
+        .from('tasks')
+        .upsert(chunk.map((t) => toRow(t, userId)), { onConflict: 'user_id,id' }));
+    }
     if (error) throw error;
     for (const t of chunk) state.versions[t.id] = t.updatedAt;
   }
@@ -355,4 +388,32 @@ async function syncTasks(userId: string) {
   const ids = new Set(local.map((t) => t.id));
   for (const id of Object.keys(state.versions)) if (!ids.has(id)) delete state.versions[id];
   Native.setItem('syncState', JSON.stringify({ ...state, device: true }));
+}
+
+// ── Live updates ────────────────────────────────────────────────────────
+
+/**
+ * Calls `onChange` when goals, the plan or to-dos change on the server (another device,
+ * or Claude from chat), so the app syncs within seconds. Returns a function that stops listening.
+ */
+export function listenLive(onChange: () => void) {
+  let stopped = false;
+  let channel: ReturnType<SupabaseClient['channel']> | null = null;
+  void sb()
+    .auth.getSession()
+    .then(({ data }) => {
+      const userId = data.session?.user.id;
+      if (!userId || stopped) return;
+      const filter = `user_id=eq.${userId}`;
+      channel = sb().channel('doer-live');
+      for (const table of ['goals', 'plan_items', 'tasks']) {
+        channel.on('postgres_changes', { event: '*', schema: 'public', table, filter }, () => onChange());
+      }
+      channel.subscribe();
+    })
+    .catch(() => {});
+  return () => {
+    stopped = true;
+    if (channel) void sb().removeChannel(channel);
+  };
 }

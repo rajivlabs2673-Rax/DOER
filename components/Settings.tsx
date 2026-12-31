@@ -25,6 +25,7 @@ import {
   useSettings,
   type SharedSettings,
 } from '../lib/settings';
+import { freshStart } from '../lib/freshStart';
 import { links } from '../lib/links';
 import { signIn, signOut, syncNow, useAccount } from '../lib/sync';
 import { C, MONO } from '../lib/theme';
@@ -494,6 +495,46 @@ export function Settings({
                 onValueChange={(on) => change((s) => ({ ...s, testMode: on }))}
               />
             </View>
+          </View>
+
+          {/* ── Fresh start ─────────────────────────────────────── */}
+          <Text style={[styles.label, styles.labelSpaced]}>FRESH START</Text>
+          <View style={[styles.card, styles.testRow]}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.itemTitle}>Clear all past activity</Text>
+              <Text style={styles.small}>
+                Every old to-do, streak day, focus session, gym and run log and mark. Goals and the plan stay.
+              </Text>
+            </View>
+            <Pressable
+              onPress={() =>
+                Alert.prompt(
+                  'Clear all past activity?',
+                  account.email
+                    ? 'Type START FRESH. It clears this iPhone and your account, so the browser extension starts clean too. It can\u2019t be undone.'
+                    : 'Type START FRESH. It clears this iPhone. It can\u2019t be undone.',
+                  [
+                    { text: 'Cancel', style: 'cancel' },
+                    {
+                      text: 'Clear',
+                      style: 'destructive',
+                      onPress: (typed?: string) => {
+                        if ((typed ?? '').trim().toUpperCase() !== 'START FRESH') return;
+                        freshStart(!!account.email).then(
+                          () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+                          (e: unknown) => Alert.alert('Couldn\u2019t clear everything', String((e as Error)?.message ?? e)),
+                        );
+                      },
+                    },
+                  ],
+                  'plain-text',
+                )
+              }
+              hitSlop={8}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.itemTitle, { color: C.red }]}>Clear</Text>
+            </Pressable>
           </View>
 
           {/* ── About ───────────────────────────────────────────── */}
