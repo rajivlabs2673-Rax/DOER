@@ -11,6 +11,11 @@ export const C = {
   red: '#FF453A',
   green: '#30D158',
   input: '#161616',
+  /** Cards on the tabs, the hairlines in them, and small buttons on them. */
+  list: '#1C1C1E',
+  separator: '#38383A',
+  control: '#2C2C2E',
+  flame: '#FF9F0A',
 };
 
 export const MONO = 'Menlo';

@@ -1,7 +1,8 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Celebration } from '../../components/Celebration';
 import { FocusScreen } from '../../components/FocusScreen';
@@ -103,7 +104,7 @@ export default function RootLayout() {
   }, [day, allDone]);
 
   return (
-    <View style={styles.root}>
+    <GestureHandlerRootView style={styles.root}>
       <StatusBar style="light" />
       <NativeTabs tintColor={C.white}>
         <NativeTabs.Trigger name="index">
@@ -122,7 +123,7 @@ export default function RootLayout() {
       {celebrate && <Celebration count={counted.length} onClose={closeCelebrate} />}
       <FocusScreen />
       <FreshStartPrompt />
-    </View>
+    </GestureHandlerRootView>
   );
 }
 

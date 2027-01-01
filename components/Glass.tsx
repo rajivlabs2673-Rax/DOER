@@ -91,6 +91,7 @@ export function GlassButton({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled }}
       style={style}
     >

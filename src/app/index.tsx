@@ -1,37 +1,24 @@
-import { Host, List, RNHostView, Section, VStack } from '@expo/ui/swift-ui';
-import { listRowBackground, listRowInsets, listStyle, scrollDismissesKeyboard } from '@expo/ui/swift-ui/modifiers';
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { BodySection } from '../../components/BodySection';
 import { DotMatrix, dotMatrixWidth } from '../../components/DotMatrix';
 import { GlassButton, GlassIconButton, Segmented } from '../../components/Glass';
-import { StatusBarFade } from '../../components/StatusBarFade';
+import { Bar, Card, GUTTER, Page, SectionTitle, TextButton } from '../../components/Page';
+import { ProgressRing } from '../../components/ProgressRing';
 import { Settings } from '../../components/Settings';
 import { SmartPlan } from '../../components/SmartPlan';
 import { NewTaskRow, TaskRows } from '../../components/TaskRows';
+import { daysLeft, longDate } from '../../lib/dates';
 import { startFocus } from '../../lib/focus';
-import { daysBetween, goals, isMust, mainGoal, nextDate, plan } from '../../lib/goals';
-import {
-  GYM_TARGET,
-  SESSION_CHOICES,
-  clearHabit,
-  habits,
-  isGymSession,
-  logFor,
-  logHabit,
-  sessionFor,
-  setSplitDay,
-  useSplit,
-  weekOf,
-} from '../../lib/habits';
-import { tapToDismiss } from '../../lib/keyboard';
+import { goals, isMust, mainGoal, plan, planGroups } from '../../lib/goals';
 import { refreshLock, useLock } from '../../lib/lockState';
 import { LOCK_LENGTHS, updateSettings, useSettings } from '../../lib/settings';
 import { useStreak } from '../../lib/streak';
 import { syncNow } from '../../lib/sync';
-import { deleteTask, tasksFor, useTasks, useToday, type Task } from '../../lib/tasks';
+import { deleteTask, progress, tasksFor, useTasks, useToday, type Task } from '../../lib/tasks';
 import { C } from '../../lib/theme';
 import Lock from '../../modules/app-blocker';
 
@@ -40,11 +27,8 @@ import Lock from '../../modules/app-blocker';
  * gym and run, and the lock.
  */
 
-/** Side inset of an inset-grouped list, and the padding inside the countdown cell. */
-const LIST_INSET = 16;
-const CELL_PAD = 20;
-
-const clear = [listRowBackground('clear'), listRowInsets({ top: 0, bottom: 0, leading: 0, trailing: 0 })];
+/** Padding inside a card. */
+const CARD_PAD = 20;
 
 export default function Home() {
   const { width } = useWindowDimensions();
@@ -58,10 +42,9 @@ export default function Home() {
   const streak = useStreak(day);
   const goalList = goals.useLive();
   const items = plan.useLive();
-  const habitLogs = habits.useLive();
-  const split = useSplit();
   const main = mainGoal(goalList);
-  const next = main ? nextDate(items, main.id, day) : null;
+  // The next exam or phase that still has work in it, otherwise the goal's own deadline.
+  const next = main ? (planGroups(items, main.id).find((g) => g.due && g.due >= day && g.left > 0) ?? null) : null;
 
   // Must-dos first (daily minimum in plan order, then the plan's next task), then your own.
   const order = new Map(items.map((i) => [i.id, i.position]));
@@ -69,17 +52,12 @@ export default function Home() {
     .filter(isMust)
     .sort((a, b) => Number(b.id.startsWith('daily-')) - Number(a.id.startsWith('daily-')) || (order.get(a.planItemId ?? '') ?? 1e9) - (order.get(b.planItemId ?? '') ?? 1e9));
   const mine = todayTasks.filter((t) => !isMust(t));
-  const votes = todayTasks.filter((t) => t.done).length;
+  const p = progress(todayTasks);
+  const nextDue = next?.due ?? main?.deadline ?? null;
   const pushed = todayTasks.filter((t) => !t.done && t.pushCount >= 3);
   const nextUp = must.find((t) => !t.done) ?? mine.find((t) => !t.done) ?? null;
   const hour = new Date(now).getHours();
   const lateNight = hour >= 1 && hour < 5;
-
-  const session = sessionFor(split, day);
-  const gymToday = logFor(habitLogs, 'gym', day);
-  const runToday = logFor(habitLogs, 'run', day);
-  const week = weekOf(day);
-  const gymDone = week.filter((d) => logFor(habitLogs, 'gym', d)).length;
 
   const focusOn = (t: Task | null, targetMinutes: number | null = null) => {
     if (!t) {
@@ -88,43 +66,6 @@ export default function Home() {
     }
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     startFocus({ taskId: t.id, goalId: t.goalId, label: t.text, targetMinutes });
-  };
-
-  const toggleGym = () => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    if (gymToday) clearHabit('gym', day);
-    else {
-      logHabit('gym', day, 0, session ?? '');
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    }
-  };
-
-  const changeSession = () => {
-    const [y, m, d] = day.split('-').map(Number) as [number, number, number];
-    const weekday = new Date(y, m - 1, d, 12).getDay();
-    const options = [...SESSION_CHOICES, 'Rest day', 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions(
-      { title: 'Session for this weekday', options, cancelButtonIndex: options.length - 1 },
-      (i) => {
-        if (i === options.length - 1) return;
-        void Haptics.selectionAsync();
-        setSplitDay(weekday, i === options.length - 2 ? null : options[i]!);
-      },
-    );
-  };
-
-  const logRun = () => {
-    const mins = [20, 25, 30, 45, 60];
-    const options = [...mins.map((n) => `${n} minutes`), ...(runToday ? ['Clear today\u2019s run'] : []), 'Cancel'];
-    ActionSheetIOS.showActionSheetWithOptions(
-      { title: 'Today\u2019s run', options, cancelButtonIndex: options.length - 1, destructiveButtonIndex: runToday ? mins.length : undefined },
-      (i) => {
-        if (i < mins.length) {
-          logHabit('run', day, mins[i]!);
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        } else if (runToday && i === mins.length) clearHabit('run', day);
-      },
-    );
   };
 
   const handlePushed = (t: Task) =>
@@ -196,239 +137,144 @@ export default function Home() {
   // Size the countdown dots so "0:00:00" fills the cell.
   const twoDigitHours = (locked ? lockTotal : LOCK_MS) >= 10 * 60 * 60 * 1000;
   const clock = formatCountdown(remaining, twoDigitHours);
-  const clockSpace = width - LIST_INSET * 2 - CELL_PAD * 2;
+  const clockSpace = width - GUTTER * 2 - CARD_PAD * 2;
   const clockDot = Math.floor((clockSpace / dotMatrixWidth(twoDigitHours ? '00:00:00' : '0:00:00', 10)) * 10 * 10) / 10;
 
   return (
-    <View style={styles.screen} {...tapToDismiss}>
-      <Host style={styles.screen} colorScheme="dark">
-        <List modifiers={[listStyle('insetGrouped'), scrollDismissesKeyboard('never')]}>
-          {/* Wordmark, status, settings */}
-          <Section>
-            <VStack modifiers={clear}>
-              <RNHostView matchContents={{ vertical: true }}>
-                <View style={styles.header}>
-                  <Image source={require('../../assets/wordmark.png')} style={styles.wordmark} accessibilityLabel="DOER" />
-                  <View style={styles.headerRight}>
-                    <View style={[styles.badge, locked && styles.badgeLocked]}>
-                      <View style={[styles.badgeDot, { backgroundColor: locked ? C.red : C.muted }]} />
-                      <Text style={[styles.badgeText, locked && { color: C.text }]}>{locked ? 'LOCKED' : 'IDLE'}</Text>
-                    </View>
-                    <GlassIconButton icon="gearshape.fill" label="Settings" onPress={() => setSettingsOpen(true)} />
-                  </View>
-                </View>
-              </RNHostView>
-            </VStack>
-          </Section>
+    <>
+      <Page>
+        <View style={styles.header}>
+          <Image source={require('../../assets/wordmark.png')} style={styles.wordmark} accessibilityLabel="DOER" />
+          <View style={styles.headerRight}>
+            <View style={[styles.badge, locked && styles.badgeLocked]}>
+              <View style={[styles.badgeDot, { backgroundColor: locked ? C.red : C.muted }]} />
+              <Text style={[styles.badgeText, locked && { color: C.text }]}>{locked ? 'LOCKED' : 'IDLE'}</Text>
+            </View>
+            <GlassIconButton icon="gearshape.fill" label="Settings" onPress={() => setSettingsOpen(true)} />
+          </View>
+        </View>
 
-          {lateNight && (
-            <Section>
-              <VStack modifiers={clear}>
-                <RNHostView matchContents={{ vertical: true }}>
-                  <View style={styles.night}>
-                    <SymbolView name="moon.zzz.fill" size={20} tintColor={C.text} />
-                    <Text style={styles.nightText}>It\u2019s past 1 AM. Sleep. The next task waits for tomorrow.</Text>
-                  </View>
-                </RNHostView>
-              </VStack>
-            </Section>
+        {lateNight && (
+          <Card style={styles.night}>
+            <SymbolView name="moon.zzz.fill" size={20} tintColor={C.text} />
+            <Text style={styles.nightText}>It’s past 1 AM. Sleep. The next task waits for tomorrow.</Text>
+          </Card>
+        )}
+
+        {/* Main goal and its next date */}
+        <Card>
+          <Text style={styles.label}>{main ? main.title.toUpperCase() : 'NO MAIN GOAL YET'}</Text>
+          <Text style={styles.nextName}>{next ? next.name : main ? (main.deadline ? 'Deadline' : 'No dates set yet') : 'Open Goals to set one'}</Text>
+          {nextDue && (
+            <View style={styles.nextLine}>
+              <Text style={styles.nextDate}>{longDate(nextDue)}</Text>
+              <Text style={[styles.nextDays, nextDue < day && { color: C.red }]}>{daysLeft(day, nextDue)}</Text>
+            </View>
           )}
+        </Card>
 
-          {/* Main goal, next fixed date, votes */}
-          <Section>
-            <VStack modifiers={[listRowInsets({ top: CELL_PAD, bottom: CELL_PAD, leading: CELL_PAD, trailing: CELL_PAD })]}>
-              <RNHostView matchContents={{ vertical: true }}>
-                <View>
-                  <Text style={styles.label}>{main ? main.title.toUpperCase() : 'NO MAIN GOAL YET'}</Text>
-                  <Text style={styles.strip}>
-                    {next
-                      ? daysBetween(day, next.date) === 0
-                        ? `${next.phase} is today`
-                        : `${next.phase} in ${daysBetween(day, next.date)} day${daysBetween(day, next.date) === 1 ? '' : 's'}`
-                      : main?.deadline
-                        ? `${daysBetween(day, main.deadline)} days left`
-                        : 'Open Goals to set one'}
-                  </Text>
-                  <View style={styles.stats}>
-                    <Text style={styles.stat}>
-                      <Text style={styles.statNum}>{votes}</Text> {votes === 1 ? 'vote' : 'votes'} today
-                    </Text>
-                    {streak.count > 0 && (
-                      <View style={styles.streak}>
-                        <SymbolView name="flame.fill" size={13} tintColor={streak.todayDone ? '#FF9F0A' : C.muted} />
-                        <Text style={[styles.streakText, streak.todayDone && { color: '#FF9F0A' }]}>
-                          {streak.count}-day streak
-                        </Text>
-                      </View>
-                    )}
-                  </View>
+        {/* Start focus */}
+        <GlassButton
+          label={nextUp ? 'Start Focus' : 'All Done Today'}
+          icon={nextUp ? 'play.fill' : 'checkmark'}
+          prominent={!!nextUp}
+          disabled={!nextUp}
+          onPress={() => focusOn(nextUp)}
+          height={58}
+          style={styles.action}
+        />
+        {nextUp && (
+          <View style={styles.focusUnder}>
+            <Text style={styles.note}>{`On: ${nextUp.text}`}</Text>
+            <TextButton label="Start badly (10 min)" onPress={() => focusOn(nextUp, 10)} />
+          </View>
+        )}
+
+        <SectionTitle title="Today" />
+        <Card style={styles.list}>
+          <View style={styles.todayHead}>
+            <ProgressRing pct={p.pct} size={58} stroke={5} label={todayTasks.length ? `${p.pct}%` : '–'} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.todayCount}>
+                {todayTasks.length === 0 ? 'Plan what you’ll get done' : p.pct === 100 ? 'All done. Good to go.' : `${p.done} of ${p.total} done`}
+              </Text>
+              {streak.count > 0 && (
+                <View style={styles.streak}>
+                  <SymbolView name="flame.fill" size={13} tintColor={streak.todayDone ? C.flame : C.muted} />
+                  <Text style={[styles.streakText, streak.todayDone && { color: C.flame }]}>{`${streak.count}-day streak`}</Text>
                 </View>
-              </RNHostView>
-            </VStack>
-          </Section>
+              )}
+            </View>
+          </View>
+        </Card>
 
-          {/* Start focus */}
-          <Section>
-            <VStack modifiers={clear}>
-              <RNHostView matchContents={{ vertical: true }}>
-                <View>
-                  <GlassButton
-                    label={nextUp ? 'Start Focus' : 'All Done Today'}
-                    icon={nextUp ? 'play.fill' : 'checkmark'}
-                    prominent={!!nextUp}
-                    disabled={!nextUp}
-                    onPress={() => focusOn(nextUp)}
-                    height={58}
-                  />
-                  {nextUp && (
-                    <View style={styles.focusRow}>
-                      <Text style={styles.note} numberOfLines={1}>
-                        {`On: ${nextUp.text}`}
-                      </Text>
-                      <Pressable onPress={() => focusOn(nextUp, 10)} hitSlop={8} accessibilityRole="button">
-                        <Text style={styles.link}>Start badly (10 min)</Text>
-                      </Pressable>
-                    </View>
-                  )}
-                </View>
-              </RNHostView>
-            </VStack>
-          </Section>
+        <SectionTitle title="Must do" />
+        <Card style={styles.list}>
+          {must.length === 0 && <Text style={styles.empty}>Your plan’s tasks show up here.</Text>}
+          <TaskRows tasks={must} day={day} />
+        </Card>
 
-          {/* Must do */}
-          <Section title="Must do">
-            {must.length === 0 && (
-              <VStack>
-                <RNHostView matchContents={{ vertical: true }}>
-                  <Text style={styles.empty}>Your plan\u2019s tasks show up here.</Text>
-                </RNHostView>
-              </VStack>
-            )}
-            <TaskRows tasks={must} day={day} />
-          </Section>
-
-          {pushed.length > 0 && (
-            <Section title="Pushed again">
-              <VStack>
-                <RNHostView matchContents={{ vertical: true }}>
-                  <View style={{ gap: 10 }}>
-                    {pushed.map((t) => (
-                      <Pressable key={t.id} onPress={() => handlePushed(t)} style={styles.pushedRow} accessibilityRole="button">
-                        <View style={styles.pushedBadge}>
-                          <Text style={styles.pushedBadgeText}>{t.pushCount}\u00d7</Text>
-                        </View>
-                        <Text style={styles.pushedText} numberOfLines={2}>
-                          {t.text}
-                        </Text>
-                        <SymbolView name="chevron.right" size={13} tintColor={C.muted} />
-                      </Pressable>
-                    ))}
-                  </View>
-                </RNHostView>
-              </VStack>
-            </Section>
-          )}
-
-          {/* Your own to-dos */}
-          <Section title="Mine">
-            <TaskRows tasks={mine} day={day} />
-            <NewTaskRow day={day} placeholder="New to-do" onVoice={() => setVoiceOpen(true)} />
-          </Section>
-
-          {/* Gym and run */}
-          <Section title="Body">
-            <VStack>
-              <RNHostView matchContents={{ vertical: true }}>
-                <View style={styles.bodyRow}>
-                  <Pressable onPress={toggleGym} onLongPress={changeSession} style={[styles.bodyCard, gymToday && styles.bodyCardDone]} accessibilityRole="button" accessibilityHint="Press and hold to change this weekday\u2019s session">
-                    <Text style={styles.bodyKicker}>GYM \u00b7 {gymDone}/{GYM_TARGET} THIS WEEK</Text>
-                    <Text style={styles.bodyTitle}>{isGymSession(session) ? session : session ?? 'Rest day'}</Text>
-                    <View style={styles.weekDots}>
-                      {week.map((d) => {
-                        const done = !!logFor(habitLogs, 'gym', d);
-                        const planned = isGymSession(sessionFor(split, d));
-                        return (
-                          <View
-                            key={d}
-                            style={[
-                              styles.weekDot,
-                              planned && styles.weekDotPlanned,
-                              done && styles.weekDotDone,
-                              d === day && styles.weekDotToday,
-                            ]}
-                          />
-                        );
-                      })}
-                    </View>
-                    <Text style={styles.bodySub}>{gymToday ? 'Done. Tap to undo.' : 'Tap when you\u2019re done.'}</Text>
-                  </Pressable>
-                  <Pressable onPress={logRun} style={[styles.bodyCard, runToday && styles.bodyCardDone]} accessibilityRole="button">
-                    <Text style={styles.bodyKicker}>RUN \u00b7 20 TO 30 MIN</Text>
-                    <Text style={styles.bodyTitle}>{runToday ? `${runToday.minutes} min` : 'Not yet'}</Text>
-                    <Text style={styles.bodySub}>{runToday ? 'Logged. Tap to change.' : 'Tap to log today\u2019s run.'}</Text>
+        {pushed.length > 0 && (
+          <>
+            <SectionTitle title="Pushed again" />
+            <Card style={styles.list}>
+              {pushed.map((t, i) => (
+                <View key={t.id}>
+                  {i > 0 && <View style={styles.divider} />}
+                  <Pressable onPress={() => handlePushed(t)} style={styles.pushedRow} accessibilityRole="button">
+                    <Text style={styles.pushedCount}>{`${t.pushCount}×`}</Text>
+                    <Text style={styles.pushedText}>{t.text}</Text>
+                    <SymbolView name="chevron.right" size={13} tintColor={C.muted} />
                   </Pressable>
                 </View>
-              </RNHostView>
-            </VStack>
-          </Section>
+              ))}
+            </Card>
+          </>
+        )}
 
-          {/* Lock */}
-          <Section title="Lock">
-            <VStack modifiers={[listRowInsets({ top: CELL_PAD, bottom: CELL_PAD, leading: CELL_PAD, trailing: CELL_PAD })]}>
-              <RNHostView matchContents={{ vertical: true }}>
-                <View>
-                  <Text style={styles.label}>{locked ? 'TIME LEFT' : 'LOCK LENGTH'}</Text>
-                  <View style={styles.clock}>
-                    <DotMatrix text={clock} dot={clockDot} color={locked ? C.white : C.dotIdle} offColor={C.dotOff} />
-                  </View>
-                  {locked ? (
-                    <>
-                      <View style={styles.track}>
-                        <View style={[styles.fill, { width: `${lockProgress * 100}%` }]} />
-                      </View>
-                      <Text style={styles.caption}>{`Everything unlocks at ${formatTime(lockEndsAt!)}. Stay with it.`}</Text>
-                    </>
-                  ) : (
-                    <>
-                      <Segmented
-                        options={LOCK_LENGTHS.map((m) => ({ id: String(m), name: `${m / 60}h` }))}
-                        value={String(lockMinutes)}
-                        onChange={(id) => updateSettings((s) => ({ ...s, lockMinutes: Number(id) }))}
-                      />
-                      <Text style={styles.caption}>The same length locks your browsers too.</Text>
-                    </>
-                  )}
-                </View>
-              </RNHostView>
-            </VStack>
-          </Section>
+        <SectionTitle title="Mine" />
+        <Card style={styles.list}>
+          <TaskRows tasks={mine} day={day} />
+          {mine.length > 0 && <View style={styles.divider} />}
+          <NewTaskRow day={day} placeholder="New to-do" onVoice={() => setVoiceOpen(true)} />
+        </Card>
 
-          {/* Main action */}
-          <Section>
-            <VStack modifiers={clear}>
-              <RNHostView matchContents={{ vertical: true }}>
-                <View>
-                  <GlassButton
-                    label={locked ? 'Permanent Blocker On' : 'Start Permanent Blocker'}
-                    icon={locked ? 'lock.fill' : 'lock.badge.clock.fill'}
-                    prominent={!locked}
-                    disabled={locked}
-                    onPress={startPermanentBlock}
-                    height={58}
-                  />
-                  <Text style={styles.note}>
-                    {locked
-                      ? 'Opening a blocked app brings you back here until the countdown ends.'
-                      : `Locks your blocked apps and browsers for ${lockMinutes / 60} hours. It can’t be stopped early.`}
-                  </Text>
-                </View>
-              </RNHostView>
-            </VStack>
-          </Section>
+        <BodySection day={day} />
 
-        </List>
-      </Host>
-      <StatusBarFade />
+        <SectionTitle title="Lock" />
+        <Card>
+          <Text style={styles.label}>{locked ? 'TIME LEFT' : 'LOCK LENGTH'}</Text>
+          <View style={styles.clock}>
+            <DotMatrix text={clock} dot={clockDot} color={locked ? C.white : C.dotIdle} offColor={C.dotOff} />
+          </View>
+          {locked ? (
+            <Bar done={lockProgress} total={1} />
+          ) : (
+            <Segmented
+              options={LOCK_LENGTHS.map((m) => ({ id: String(m), name: `${m / 60}h` }))}
+              value={String(lockMinutes)}
+              onChange={(id) => updateSettings((s) => ({ ...s, lockMinutes: Number(id) }))}
+            />
+          )}
+          <Text style={styles.caption}>
+            {locked ? `Everything unlocks at ${formatTime(lockEndsAt!)}. Stay with it.` : 'The same length locks your browsers too.'}
+          </Text>
+        </Card>
+        <GlassButton
+          label={locked ? 'Permanent Blocker On' : 'Start Permanent Blocker'}
+          icon={locked ? 'lock.fill' : 'lock.badge.clock.fill'}
+          prominent={!locked}
+          disabled={locked}
+          onPress={startPermanentBlock}
+          height={58}
+          style={styles.action}
+        />
+        <Text style={[styles.note, { marginTop: 12 }]}>
+          {locked
+            ? 'Opening a blocked app brings you back here until the countdown ends.'
+            : `Locks your blocked apps and browsers for ${lockMinutes / 60} hours. It can’t be stopped early.`}
+        </Text>
+      </Page>
       <SmartPlan visible={voiceOpen} onClose={() => setVoiceOpen(false)} today={day} />
       <Settings
         visible={settingsOpen}
@@ -436,7 +282,7 @@ export default function Home() {
         lockedUntil={locked ? lockEndsAt : null}
         onLockChanged={refreshLock}
       />
-    </View>
+    </>
   );
 }
 
@@ -454,66 +300,33 @@ function formatTime(ms: number) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#000' },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 4,
-    paddingHorizontal: 4,
-  },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 4, marginBottom: 28 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   wordmark: { width: 160, height: (160 * 246) / 712 },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: C.cardBorder,
-  },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: C.cardBorder },
   badgeLocked: { borderColor: '#5A1F1B', backgroundColor: '#2A1513' },
   badgeDot: { width: 6, height: 6, borderRadius: 3 },
   badgeText: { fontSize: 12, fontWeight: '600', color: C.muted },
-  label: { fontSize: 13, fontWeight: '500', color: C.muted },
-  clock: { alignItems: 'center', marginTop: 22, marginBottom: 24 },
-  track: { height: 4, borderRadius: 2, backgroundColor: C.dotOff, overflow: 'hidden' },
-  fill: { height: 4, borderRadius: 2, backgroundColor: C.white },
-  caption: { marginTop: 14, fontSize: 15, color: C.muted, lineHeight: 20 },
-  note: {
-    marginTop: 12,
-    marginHorizontal: 12,
-    fontSize: 13,
-    lineHeight: 18,
-    color: C.muted,
-    textAlign: 'center',
-  },
-  night: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, backgroundColor: '#1C1C2E' },
+  night: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
   nightText: { flex: 1, fontSize: 15, fontWeight: '600', color: C.text, lineHeight: 20 },
-  strip: { marginTop: 6, fontSize: 24, fontWeight: '700', color: C.text },
-  stats: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 10 },
-  stat: { fontSize: 14, color: C.muted },
-  statNum: { fontWeight: '700', color: C.text },
-  focusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, marginHorizontal: 12, gap: 12 },
-  link: { fontSize: 13, fontWeight: '600', color: C.text },
-  empty: { fontSize: 15, color: C.muted, paddingVertical: 4 },
-  pushedRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 2 },
-  pushedBadge: { minWidth: 30, paddingHorizontal: 6, height: 22, borderRadius: 11, backgroundColor: '#3A1513', alignItems: 'center', justifyContent: 'center' },
-  pushedBadgeText: { fontSize: 12, fontWeight: '700', color: C.red },
-  pushedText: { flex: 1, fontSize: 15, color: C.text },
-  bodyRow: { flexDirection: 'row', gap: 10, paddingVertical: 4 },
-  bodyCard: { flex: 1, padding: 14, borderRadius: 14, backgroundColor: C.input, borderWidth: 1, borderColor: C.cardBorder },
-  bodyCardDone: { borderColor: '#1F5130', backgroundColor: '#0F2216' },
-  bodyKicker: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, color: C.muted },
-  bodyTitle: { marginTop: 6, fontSize: 20, fontWeight: '700', color: C.text },
-  bodySub: { marginTop: 8, fontSize: 12, color: C.muted },
-  weekDots: { flexDirection: 'row', gap: 5, marginTop: 10 },
-  weekDot: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: C.dotOff },
-  weekDotPlanned: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: C.dotIdle },
-  weekDotDone: { backgroundColor: C.green, borderWidth: 0 },
-  weekDotToday: { transform: [{ scale: 1.25 }] },
+  label: { fontSize: 13, fontWeight: '500', color: C.muted },
+  nextName: { marginTop: 6, fontSize: 24, lineHeight: 30, fontWeight: '700', color: C.text },
+  nextLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 10 },
+  nextDate: { fontSize: 15, color: C.muted },
+  nextDays: { fontSize: 15, fontWeight: '600', color: C.text },
+  action: { marginTop: 24 },
+  focusUnder: { alignItems: 'center', gap: 12, marginTop: 12 },
+  note: { marginHorizontal: 12, fontSize: 13, lineHeight: 18, color: C.muted, textAlign: 'center' },
+  list: { padding: 0, overflow: 'hidden' },
+  todayHead: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
+  todayCount: { fontSize: 17, fontWeight: '600', color: C.text },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3 },
   streakText: { fontSize: 13, fontWeight: '500', color: C.muted },
+  empty: { padding: 20, fontSize: 15, color: C.muted },
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: 52, marginRight: 20, backgroundColor: C.separator },
+  pushedRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 20, paddingVertical: 12 },
+  pushedCount: { minWidth: 20, fontSize: 15, fontWeight: '700', color: C.red },
+  pushedText: { flex: 1, fontSize: 17, lineHeight: 22, color: C.text },
+  clock: { alignItems: 'center', marginTop: 22, marginBottom: 24 },
+  caption: { marginTop: 14, fontSize: 15, color: C.muted, lineHeight: 20 },
 });

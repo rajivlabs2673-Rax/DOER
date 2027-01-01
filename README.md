@@ -5,9 +5,9 @@ One goal is the main goal and comes first every day; the others wait on the Goal
 
 ## DOER 2
 
-- **Today:** the main goal and its next fixed date (a practical, a paper), your votes and streak, one big **Start Focus** button, **Must do** (the daily minimum, then the next task of your plan), **Pushed again** (anything rolled over 3 or more times), **Mine** (your own to-dos, typed or spoken), **Body** (today's gym session from your split, with the week's dots, and today's run), and the lock.
+- **Today:** the main goal's next fixed date with the days left, one big **Start Focus** button, today's progress ring and streak, **Must do** (the daily minimum, then the next task of your plan), **Pushed again** (anything rolled over 3 or more times), **Mine** (your own to-dos, typed or spoken), **Body** (your gym week, which swipes sideways; tap a day to change it, tap a number to log a run), and the lock. Tap a to-do to edit it; swipe it to delete it or move it to tomorrow.
 - **Focus:** a full-screen count-up timer in dot-matrix. Press and hold to stop (haptics build as you hold), then pick Finished, Carry on later or I'm stuck. Minutes save themselves. **Start badly** runs a 10-minute version. **Park an idea** saves a new idea for later.
-- **Goals:** every goal, with the main goal's plan grouped by practical or paper, tasks done and left, and a forecast: "at this pace you finish on 18 Feb, 6 days before the deadline". No percentages. Marks from timed papers sit beside an 85% checkpoint. Tap to tick, press and hold to do an item today, edit or delete it. Pause, rename or make any goal the main one.
+- **Goals:** two views. **All goals** lists every goal with its deadline and days left, and the main goal's tasks done and forecast; tap one to edit it. **Plan** shows the main goal's practicals and papers as cards, soonest first: swipe, tap one, and its tasks appear below to tick or put on Today. Marks from timed papers sit beside an 85% checkpoint.
 - **Log:** written by itself. This week's focused time, tasks done, gym days, runs and daily-minimum days; the last 7 days; the most-pushed tasks; marks from timed papers; parked ideas.
 - **Streak:** days the daily minimum was done, with one missed day a week forgiven.
 - **Fresh start:** shown once on the first open (and in Settings). It clears every old to-do, streak day and log on the phone, and, if you're signed in, in your account too, so the browser extension starts clean. Goals and the plan stay.
@@ -46,10 +46,13 @@ The same steps are shown in the app's Settings, with an **Open Shortcuts** butto
 
 ```
 src/app/_layout.tsx                   Native tab bar (Today, Goals, Log), sync, roll-over, streak
-src/app/index.tsx                     Home: dot-matrix countdown, Permanent Blocker, today’s to-dos
+src/app/index.tsx                     Today: next date, Start Focus, to-dos, body, lock
 components/DotMatrix.tsx              LED-style dot text, matching the logo
-src/app/goals.tsx, log.tsx                  Today, plan tomorrow, last 14 days (Swift Charts)
-components/TaskRows.tsx               Native SwiftUI to-do rows: swipe to delete, tap to edit, hold for menu
+src/app/goals.tsx, log.tsx            Goals (all goals, plan) and the Log
+components/TaskRows.tsx               To-do rows: swipe to delete or move, tap to edit, hold for menu
+components/Page.tsx                   The tabs' shared page, cards, ticks and bars
+components/BodySection.tsx            Gym week and run log on Today
+components/GoalSheet.tsx              Add or edit a goal
 components/ProgressRing.tsx, Celebration.tsx  Progress ring and the 100% celebration
 lib/sync.ts                           Google sign-in and lock/to-do/settings sync (Supabase project "DOER")
 lib/settings.ts                       Blocking settings shared with the browser extension

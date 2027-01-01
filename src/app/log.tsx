@@ -2,21 +2,17 @@
  * Log: written by itself from the focus timer and your ticks. This week at a glance,
  * the last 7 days, tasks that keep getting pushed, timed-paper marks, and parked ideas.
  */
-import { Host, List, RNHostView, Section, VStack } from '@expo/ui/swift-ui';
-import { listRowBackground, listRowInsets, listStyle } from '@expo/ui/swift-ui/modifiers';
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { StatusBarFade } from '../../components/StatusBarFade';
+import { Card, Page, PageTitle, SectionTitle, TextButton } from '../../components/Page';
 import { minutesByDay, sessions } from '../../lib/focus';
 import { GYM_TARGET, habits, logFor, weekOf } from '../../lib/habits';
 import { goals, mainGoal } from '../../lib/goals';
 import { addProof, CHECKPOINT, clearIdeas, parseMarks, proofs, useIdeas } from '../../lib/proof';
 import { dayOffset, isDailyCopy, useTasks, useToday } from '../../lib/tasks';
 import { C } from '../../lib/theme';
-
-const clear = [listRowBackground('clear'), listRowInsets({ top: 0, bottom: 0, leading: 0, trailing: 0 })];
 
 const label = (day: string, today: string) => {
   if (day === today) return 'Today';
@@ -67,150 +63,116 @@ export default function Log() {
       });
     });
 
+  const most = Math.max(60, ...last7.map((d) => mins.get(d) ?? 0));
+
   return (
-    <View style={styles.screen}>
-      <Host style={styles.screen} colorScheme="dark">
-        <List modifiers={[listStyle('insetGrouped')]}>
-          <Section>
-            <VStack modifiers={clear}>
-              <RNHostView matchContents={{ vertical: true }}>
-                <Text style={styles.h1}>Log</Text>
-              </RNHostView>
-            </VStack>
-          </Section>
+    <Page>
+      <PageTitle title="Log" />
 
-          <Section title="This week">
-            <VStack modifiers={[listRowInsets({ top: 18, bottom: 18, leading: 18, trailing: 18 })]}>
-              <RNHostView matchContents={{ vertical: true }}>
-                <View style={styles.grid}>
-                  <Big value={hm(weekMinutes)} label="focused" />
-                  <Big value={String(weekDone)} label="tasks done" />
-                  <Big value={`${weekGym}/${GYM_TARGET}`} label="gym" />
-                  <Big value={String(weekRuns)} label="runs" />
-                  <Big value={`${weekMinimum}/${week.length}`} label="minimum done" />
-                </View>
-              </RNHostView>
-            </VStack>
-          </Section>
+      <SectionTitle title="This week" />
+      <Card style={styles.grid}>
+        <Big value={hm(weekMinutes)} label="focused" />
+        <Big value={String(weekDone)} label="tasks done" />
+        <Big value={`${weekMinimum}/${week.length}`} label="minimum done" />
+        <Big value={`${weekGym}/${GYM_TARGET}`} label="gym days" />
+        <Big value={String(weekRuns)} label={weekRuns === 1 ? 'run' : 'runs'} />
+      </Card>
 
-          <Section title="Last 7 days">
-            <VStack>
-              <RNHostView matchContents={{ vertical: true }}>
-                <View style={{ gap: 12 }}>
-                  {last7.map((d) => {
-                    const gym = logFor(habitLogs, 'gym', d);
-                    const run = logFor(habitLogs, 'run', d);
-                    return (
-                      <View key={d} style={styles.dayRow}>
-                        <Text style={styles.dayName}>{label(d, today)}</Text>
-                        <Text style={styles.dayStat}>{hm(mins.get(d) ?? 0)}</Text>
-                        <Text style={styles.dayStat}>{`${doneOn(d)} done`}</Text>
-                        <View style={styles.icons}>
-                          <SymbolView name="checkmark.seal.fill" size={15} tintColor={minimumDone(d) ? C.green : C.dotOff} />
-                          <SymbolView name="dumbbell.fill" size={15} tintColor={gym ? C.text : C.dotOff} />
-                          <SymbolView name="figure.run" size={15} tintColor={run ? C.text : C.dotOff} />
-                        </View>
-                      </View>
-                    );
-                  })}
-                  <Text style={styles.legend}>Seal: daily minimum done. Then gym and run.</Text>
-                </View>
-              </RNHostView>
-            </VStack>
-          </Section>
+      <SectionTitle title="Last 7 days" />
+      <Card style={{ gap: 18 }}>
+        {last7.map((d) => {
+          const focused = mins.get(d) ?? 0;
+          return (
+            <View key={d} style={styles.day}>
+              <View style={styles.dayRow}>
+                <Text style={styles.dayName}>{label(d, today)}</Text>
+                <SymbolView name="checkmark.seal.fill" size={18} tintColor={minimumDone(d) ? C.white : OFF} />
+                <SymbolView name="dumbbell.fill" size={18} tintColor={logFor(habitLogs, 'gym', d) ? C.white : OFF} />
+                <SymbolView name="figure.run" size={18} tintColor={logFor(habitLogs, 'run', d) ? C.white : OFF} />
+              </View>
+              <View style={styles.track}>
+                <View style={[styles.fill, { width: `${(focused / most) * 100}%` }]} />
+              </View>
+              <Text style={styles.dayStat}>{`${hm(focused)} focused, ${doneOn(d)} done`}</Text>
+            </View>
+          );
+        })}
+        <Text style={styles.legend}>The icons light up for your daily minimum, gym and a run.</Text>
+      </Card>
 
-          {pushed.length > 0 && (
-            <Section title="Pushed the most">
-              <VStack>
-                <RNHostView matchContents={{ vertical: true }}>
-                  <View style={{ gap: 10 }}>
-                    {pushed.map((t) => (
-                      <View key={t.id} style={styles.dayRow}>
-                        <Text style={[styles.pushCount, t.done && { color: C.muted }]}>{`${t.pushCount}\u00d7`}</Text>
-                        <Text style={[styles.pushText, t.done && styles.strike]} numberOfLines={2}>
-                          {t.text}
-                        </Text>
-                      </View>
-                    ))}
-                    <Text style={styles.legend}>
-                      Three pushes means something is in the way. On Today, tap it to do 10 minutes, split it or drop it.
-                    </Text>
-                  </View>
-                </RNHostView>
-              </VStack>
-            </Section>
-          )}
+      {pushed.length > 0 && (
+        <>
+          <SectionTitle title="Pushed the most" />
+          <Card style={{ gap: 14 }}>
+            {pushed.map((t) => (
+              <View key={t.id} style={styles.dayRow}>
+                <Text style={[styles.pushCount, t.done && { color: C.muted }]}>{`${t.pushCount}×`}</Text>
+                <Text style={[styles.pushText, t.done && styles.strike]}>{t.text}</Text>
+              </View>
+            ))}
+            <Text style={styles.legend}>Three pushes means something is in the way. On Today, tap it to do 10 minutes, split it or drop it.</Text>
+          </Card>
+        </>
+      )}
 
-          <Section title="Proof: timed papers">
-            <VStack>
-              <RNHostView matchContents={{ vertical: true }}>
-                <View style={{ gap: 10 }}>
-                  {marks.length === 0 && (
-                    <Text style={styles.legend}>Add every timed past paper here, marked strictly. 85% or more means the top grades are in reach.</Text>
-                  )}
-                  {[...marks]
-                    .sort((a, b) => (a.day < b.day ? 1 : -1))
-                    .slice(0, 12)
-                    .map((m) => (
-                      <Pressable
-                        key={m.id}
-                        onLongPress={() =>
-                          Alert.alert('Delete this mark?', `${m.subject} ${m.marks}/${m.outOf}`, [
-                            { text: 'Cancel', style: 'cancel' },
-                            { text: 'Delete', style: 'destructive', onPress: () => proofs.remove(m.id) },
-                          ])
-                        }
-                        style={styles.dayRow}
-                      >
-                        <Text style={styles.dayName}>{label(m.day, today)}</Text>
-                        <Text style={[styles.pushText]}>{m.subject}</Text>
-                        <Text style={[styles.mark, { color: m.marks / m.outOf >= CHECKPOINT ? C.green : C.text }]}>
-                          {`${m.marks}/${m.outOf}`}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  <Pressable onPress={addMark} hitSlop={8} accessibilityRole="button">
-                    <Text style={styles.link}>Add a mark</Text>
-                  </Pressable>
-                </View>
-              </RNHostView>
-            </VStack>
-          </Section>
+      <SectionTitle title="Timed papers" />
+      <Card style={{ gap: 16 }}>
+        {marks.length === 0 && (
+          <Text style={styles.legend}>Add every timed past paper here, marked strictly. 85% or more means the top grades are in reach.</Text>
+        )}
+        {[...marks]
+          .sort((a, b) => (a.day < b.day ? 1 : -1))
+          .slice(0, 12)
+          .map((m) => (
+            <Pressable
+              key={m.id}
+              onPress={() =>
+                Alert.alert(`${m.subject}: ${m.marks}/${m.outOf}`, label(m.day, today), [
+                  { text: 'Close', style: 'cancel' },
+                  { text: 'Delete this mark', style: 'destructive', onPress: () => proofs.remove(m.id) },
+                ])
+              }
+              style={styles.dayRow}
+              accessibilityRole="button"
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={styles.markSubject}>{m.subject}</Text>
+                <Text style={styles.dayStat}>{label(m.day, today)}</Text>
+              </View>
+              <Text style={[styles.mark, { color: m.marks / m.outOf >= CHECKPOINT ? C.green : C.text }]}>{`${m.marks}/${m.outOf}`}</Text>
+            </Pressable>
+          ))}
+        <TextButton label="Add a mark" onPress={addMark} />
+      </Card>
 
-          <Section title="Parked ideas">
-            <VStack>
-              <RNHostView matchContents={{ vertical: true }}>
-                <View style={{ gap: 8 }}>
-                  {ideas.length === 0 ? (
-                    <Text style={styles.legend}>New ideas and plans go here from the focus screen. They wait until your main goal is done.</Text>
-                  ) : (
-                    <>
-                      {ideas.map((i) => (
-                        <Text key={i.at} style={styles.idea}>{`\u2022 ${i.text}`}</Text>
-                      ))}
-                      <Pressable
-                        onPress={() =>
-                          Alert.alert('Clear parked ideas?', undefined, [
-                            { text: 'Cancel', style: 'cancel' },
-                            { text: 'Clear', style: 'destructive', onPress: clearIdeas },
-                          ])
-                        }
-                        hitSlop={8}
-                      >
-                        <Text style={styles.link}>Clear</Text>
-                      </Pressable>
-                    </>
-                  )}
-                </View>
-              </RNHostView>
-            </VStack>
-          </Section>
-        </List>
-      </Host>
-      <StatusBarFade />
-    </View>
+      <SectionTitle title="Parked ideas" />
+      <Card style={{ gap: 12 }}>
+        {ideas.length === 0 ? (
+          <Text style={styles.legend}>New ideas go here from the focus screen. They wait until your main goal is done.</Text>
+        ) : (
+          <>
+            {ideas.map((i) => (
+              <Text key={i.at} style={styles.idea}>
+                {i.text}
+              </Text>
+            ))}
+            <TextButton
+              label="Clear"
+              onPress={() =>
+                Alert.alert('Clear parked ideas?', undefined, [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Clear', style: 'destructive', onPress: clearIdeas },
+                ])
+              }
+            />
+          </>
+        )}
+      </Card>
+    </Page>
   );
 }
+
+const OFF = C.faint;
 
 function Big({ value, label: text }: { value: string; label: string }) {
   return (
@@ -227,21 +189,21 @@ function localDayOf(ms: number) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#000' },
-  h1: { fontSize: 34, fontWeight: '800', color: C.text, paddingHorizontal: 4, paddingTop: 4 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
-  big: { width: '33%' },
-  bigValue: { fontSize: 24, fontWeight: '800', color: C.text, fontVariant: ['tabular-nums'] },
-  bigLabel: { marginTop: 2, fontSize: 12, color: C.muted },
-  dayRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dayName: { width: 108, fontSize: 15, color: C.text },
-  dayStat: { width: 64, fontSize: 14, color: C.muted, fontVariant: ['tabular-nums'] },
-  icons: { flex: 1, flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
-  legend: { fontSize: 12, lineHeight: 17, color: C.muted },
-  pushCount: { width: 34, fontSize: 15, fontWeight: '700', color: C.red },
-  pushText: { flex: 1, fontSize: 15, color: C.text },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 18 },
+  big: { width: '50%' },
+  bigValue: { fontSize: 24, fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] },
+  bigLabel: { marginTop: 2, fontSize: 15, color: C.muted },
+  day: { gap: 8 },
+  dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  dayName: { flex: 1, fontSize: 17, color: C.text },
+  dayStat: { fontSize: 15, color: C.muted, fontVariant: ['tabular-nums'] },
+  track: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
+  fill: { height: 4, borderRadius: 2, backgroundColor: C.white },
+  legend: { fontSize: 15, lineHeight: 21, color: C.muted },
+  pushCount: { minWidth: 34, fontSize: 15, fontWeight: '700', color: C.red },
+  pushText: { flex: 1, fontSize: 17, lineHeight: 22, color: C.text },
   strike: { color: C.muted, textDecorationLine: 'line-through' },
-  mark: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  link: { fontSize: 14, fontWeight: '600', color: C.text },
-  idea: { fontSize: 15, lineHeight: 21, color: C.text },
+  markSubject: { fontSize: 17, color: C.text },
+  mark: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  idea: { fontSize: 17, lineHeight: 23, color: C.text },
 });

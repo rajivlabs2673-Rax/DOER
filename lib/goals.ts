@@ -11,7 +11,7 @@
  */
 import { createCollection, dateOrNull, num, str, type Synced } from './collection';
 import { SEED_GOALS, SEED_PLAN } from './seedPlan';
-import { addTask, dayOffset, getTasks, isDailyCopy, setDone, today, updateTasks, type Task } from './tasks';
+import { addTask, dayOffset, deleteTask, editTask, getTasks, isDailyCopy, setDone, today, updateTasks, type Task } from './tasks';
 import Native from '../modules/app-blocker';
 
 export type Area = 'study' | 'body' | 'mind' | 'startup' | 'money' | 'people' | 'future';
@@ -331,11 +331,15 @@ export function addItem(goalId: string, text: string, phase = '', dueDate: strin
   const clean = text.trim().slice(0, 200);
   if (!clean) return;
   const list = itemsFor(plan.get(), goalId);
+  // Goes last in its own group, so it comes up before the groups with later dates.
+  const group = list.filter((p) => !p.daily && p.phase === phase && p.dueDate === dueDate);
+  const lastInGroup = group[group.length - 1];
+  const position = lastInGroup ? lastInGroup.position + 1 : (list[list.length - 1]?.position ?? 0) + 10;
   const now = Date.now();
   plan.put({
     id: `me-${now.toString(36)}`,
     goalId,
-    position: (list[list.length - 1]?.position ?? 0) + 10,
+    position,
     text: clean,
     doneWhen: '',
     phase,
@@ -348,6 +352,54 @@ export function addItem(goalId: string, text: string, phase = '', dueDate: strin
     updatedAt: now,
     deleted: false,
   });
+}
+
+/** Renames a plan item, and its to-do if it's already on Today. */
+export function editItem(id: string, text: string) {
+  const clean = text.trim().slice(0, 200);
+  if (!clean) return;
+  plan.update(id, (p) => ({ ...p, text: clean, updatedAt: Date.now() }));
+  const task = getTasks().find((t) => t.id === planTaskId(id) && !t.deleted);
+  if (task) editTask(task.id, clean, task.note);
+}
+
+/** Takes an item out of the plan, and off Today if it isn't done yet. */
+export function removeItem(id: string) {
+  plan.remove(id);
+  const task = getTasks().find((t) => t.id === planTaskId(id) && !t.deleted);
+  if (task && !task.done) deleteTask(task.id);
+  reconcile();
+}
+
+export type PlanGroup = {
+  key: string;
+  name: string;
+  due: string | null;
+  items: PlanItem[];
+  left: number;
+  /** The shared "done when" line, if every item has the same one. */
+  doneWhen: string;
+};
+
+/** A goal's one-time items grouped by exam or phase: soonest date first, finished groups last. */
+export function planGroups(items: PlanItem[], goalId: string): PlanGroup[] {
+  const map = new Map<string, PlanGroup>();
+  for (const p of itemsFor(items, goalId)) {
+    if (p.daily) continue;
+    const key = `${p.phase}|${p.dueDate ?? ''}`;
+    const g = map.get(key) ?? { key, name: p.phase || 'Other tasks', due: p.dueDate, items: [], left: 0, doneWhen: '' };
+    g.items.push(p);
+    if (!p.done) g.left++;
+    map.set(key, g);
+  }
+  const groups = [...map.values()];
+  for (const g of groups) {
+    const first = g.items[0]!.doneWhen;
+    if (first && g.items.length > 1 && g.items.every((i) => i.doneWhen === first)) g.doneWhen = first;
+  }
+  return groups.sort(
+    (a, b) => Number(a.left === 0) - Number(b.left === 0) || (a.due ?? '9999').localeCompare(b.due ?? '9999'),
+  );
 }
 
 export function updateGoal(id: string, fn: (g: Goal) => Goal) {

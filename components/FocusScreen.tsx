@@ -34,11 +34,15 @@ export function FocusScreen() {
   const [holding, setHolding] = useState(false);
   const [{ fill, breathe }] = useState(() => ({ fill: new Animated.Value(0), breathe: new Animated.Value(0) }));
   const holdTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const targetHit = useRef(false);
+
+  // One buzz when a short session reaches its target.
+  const reached = !!active?.targetMinutes && now - active.startedAt >= active.targetMinutes * 60_000;
+  useEffect(() => {
+    if (reached) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }, [reached]);
 
   useEffect(() => {
     if (!active) return;
-    targetHit.current = false;
     const id = setInterval(() => setNow(Date.now()), 1000);
     // A slow breathing glow behind the timer, unless Reduce Motion is on.
     let loop: Animated.CompositeAnimation | null = null;
@@ -62,10 +66,6 @@ export function FocusScreen() {
 
   const elapsed = Math.max(0, now - active.startedAt);
   const target = active.targetMinutes ? active.targetMinutes * 60_000 : null;
-  if (target && elapsed >= target && !targetHit.current) {
-    targetHit.current = true;
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  }
   const clock = formatElapsed(elapsed);
   const sample = clock.length > 5 ? '0:00:00' : '00:00';
   const dot = Math.floor(((width - 64) / dotMatrixWidth(sample, 10)) * 10 * 10) / 10;

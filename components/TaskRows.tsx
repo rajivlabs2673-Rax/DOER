@@ -1,41 +1,16 @@
 /**
- * To-do rows built from real SwiftUI list rows (Expo UI), so they behave exactly like Reminders:
- * tap the circle to tick, tap the words to edit in place (Return or tapping away saves, empty deletes),
- * swipe left for the system Delete, swipe right to move it to tomorrow (or back to today),
- * press and hold for a menu, and a "New to-do" row at the bottom.
- * Sub-to-dos (steps) sit indented under their to-do with their own circles; ticking all of them
- * ticks the to-do. Add one from the to-do's menu (press and hold › Add Sub-to-do).
- * Render inside a SwiftUI <List> / <Section>.
+ * To-do rows for Today: tap the circle to tick, tap the words to edit in place (Return or tapping away
+ * saves, empty deletes), swipe left to delete, swipe right to move it to tomorrow (or back to today),
+ * press and hold for everything else, and a "New to-do" row at the bottom.
+ * Sub-to-dos (steps) sit indented under their to-do; ticking all of them ticks the to-do.
  */
-import {
-  Button,
-  ContextMenu,
-  HStack,
-  Image,
-  SwipeActions,
-  Text,
-  TextField,
-  useNativeState,
-  VStack,
-} from "@expo/ui/swift-ui";
-import {
-  contentShape,
-  font,
-  foregroundStyle,
-  lineLimit,
-  onSubmit,
-  padding,
-  shapes,
-  strikethrough,
-  submitLabel,
-  tint,
-} from "@expo/ui/swift-ui/modifiers";
-import type { TextFieldRef } from "@expo/ui/swift-ui";
-import * as Haptics from "expo-haptics";
-import { useEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
+import * as Haptics from 'expo-haptics';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { ActionSheetIOS, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
-import { noteFieldActivity } from "../lib/keyboard";
+import { noteFieldActivity } from '../lib/keyboard';
 import {
   addStep,
   addTask,
@@ -50,332 +25,282 @@ import {
   tomorrow,
   type Step,
   type Task,
-} from "../lib/tasks";
+} from '../lib/tasks';
+import { C } from '../lib/theme';
+import { Tick } from './Page';
 
-const MUTED = "#8E8E93";
-const FAINT = "#48484A";
-
-/** `day` is the day being shown; it decides whether a row offers "Do Tomorrow" or "Do Today". */
+/** `day` is the day being shown; it decides whether a row offers "Tomorrow" or "Today". */
 export function TaskRows({ tasks, day }: { tasks: Task[]; day: string }) {
   return (
     <>
-      {tasks.map((t) => (
-        <TaskWithSteps key={t.id} task={t} day={day} />
-      ))}
-    </>
-  );
-}
-
-function TaskWithSteps({ task, day }: { task: Task; day: string }) {
-  return (
-    <>
-      <TaskRow task={task} day={day} />
-      {task.steps.map((s) => (
-        <StepRow key={s.id} taskId={task.id} step={s} />
+      {tasks.map((t, i) => (
+        <View key={t.id}>
+          {i > 0 && <View style={styles.divider} />}
+          <TaskRow task={t} day={day} />
+          {t.steps.map((s) => (
+            <StepRow key={s.id} taskId={t.id} step={s} />
+          ))}
+        </View>
       ))}
     </>
   );
 }
 
 function TaskRow({ task, day }: { task: Task; day: string }) {
-  const text = useNativeState(task.text);
-  const [editing, setEditing] = useState(false);
-
-  // A change from the browser shows up here, unless the to-do is being typed in.
-  useEffect(() => {
-    if (!editing && text.get() !== task.text) text.set(task.text);
-  }, [task.text, editing, text]);
-
-  const save = () => {
-    const value = text.get().trim();
-    if (!value) deleteTask(task.id);
-    else if (value !== task.text) editTask(task.id, value, task.note);
-  };
-
   const toggle = () => {
-    Haptics.impactAsync(
-      task.done
-        ? Haptics.ImpactFeedbackStyle.Light
-        : Haptics.ImpactFeedbackStyle.Medium,
-    );
+    void Haptics.impactAsync(task.done ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium);
     setDone(task.id, !task.done);
   };
-
-  const editNote = () =>
-    Alert.prompt(
-      task.note ? "Edit Note" : "Add Note",
-      task.text,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Save",
-          onPress: (note?: string) =>
-            editTask(task.id, task.text, (note ?? "").trim()),
-        },
-      ],
-      "plain-text",
-      task.note,
-    );
-
   const remove = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     deleteTask(task.id);
   };
-
-  const newStep = () =>
-    Alert.prompt(
-      "Add Sub-to-do",
-      task.text,
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Add", onPress: (value?: string) => addStep(task.id, value ?? "") },
-      ],
-      "plain-text",
-    );
-
-  // On today's list (or earlier): push to tomorrow. On the tomorrow list: bring back to today.
   const later = day <= today();
   const move = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     moveTask(task.id, later ? tomorrow() : today());
   };
-  const moveLabel = later ? "Do Tomorrow" : "Do Today";
-  const moveIcon = later ? "arrow.turn.up.right" : "arrow.uturn.backward";
+  const editNote = () =>
+    Alert.prompt(
+      task.note ? 'Edit note' : 'Add note',
+      task.text,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Save', onPress: (note?: string) => editTask(task.id, task.text, (note ?? '').trim()) },
+      ],
+      'plain-text',
+      task.note,
+    );
+  const newStep = () =>
+    Alert.prompt('Add sub-to-do', task.text, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Add', onPress: (value?: string) => addStep(task.id, value ?? '') },
+    ]);
+
+  const menu = () => {
+    void Haptics.selectionAsync();
+    const actions: { label: string; run: () => void }[] = [
+      { label: task.done ? 'Mark as not done' : 'Mark as done', run: toggle },
+      ...(task.done ? [] : [{ label: later ? 'Do tomorrow' : 'Do today', run: move }]),
+      { label: 'Add sub-to-do', run: newStep },
+      { label: task.note ? 'Edit note' : 'Add note', run: editNote },
+      { label: 'Delete', run: remove },
+    ];
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        title: task.text,
+        options: [...actions.map((a) => a.label), 'Cancel'],
+        cancelButtonIndex: actions.length,
+        destructiveButtonIndex: actions.length - 1,
+        userInterfaceStyle: 'dark',
+      },
+      (i) => actions[i]?.run(),
+    );
+  };
 
   const stepsDone = task.steps.filter((s) => s.done).length;
 
   return (
-    <SwipeActions>
-      {task.done ? null : (
-        <SwipeActions.Actions edge="leading" allowsFullSwipe>
-          <Button
-            label={later ? "Tomorrow" : "Today"}
-            systemImage={moveIcon}
-            onPress={move}
-            modifiers={[tint("#0A84FF")]}
-          />
-        </SwipeActions.Actions>
-      )}
-      <SwipeActions.Actions edge="trailing" allowsFullSwipe>
-        <Button
-          label="Delete"
-          systemImage="trash"
-          role="destructive"
-          onPress={remove}
-        />
-      </SwipeActions.Actions>
-      <ContextMenu>
-        <ContextMenu.Items>
-          <Button
-            label={task.done ? "Mark as Not Done" : "Mark as Done"}
-            systemImage={task.done ? "circle" : "checkmark.circle"}
-            onPress={toggle}
-          />
-          {task.done ? null : (
-            <Button label={moveLabel} systemImage={moveIcon} onPress={move} />
-          )}
-          <Button
-            label="Add Sub-to-do"
-            systemImage="list.bullet.indent"
-            onPress={newStep}
-          />
-          <Button
-            label={task.note ? "Edit Note" : "Add Note"}
-            systemImage="note.text"
-            onPress={editNote}
-          />
-          <Button
-            label="Delete"
-            systemImage="trash"
-            role="destructive"
-            onPress={remove}
-          />
-        </ContextMenu.Items>
-        <ContextMenu.Trigger>
-          <HStack spacing={12} alignment="firstTextBaseline">
-            <Image
-              systemName={task.done ? "checkmark.circle.fill" : "circle"}
-              size={22}
-              color={task.done ? "#FFFFFF" : FAINT}
-              onPress={toggle}
-              modifiers={[
-                contentShape(shapes.rectangle()),
-                padding({ vertical: 2 }),
-              ]}
-            />
-            <VStack alignment="leading" spacing={2}>
-              <TextField
-                text={text}
-                axis="vertical"
-                maxLength={200}
-                onFocusChange={(focused) => {
-                  setEditing(focused);
-                  if (focused) noteFieldActivity();
-                  else save();
+    <ReanimatedSwipeable
+      friction={1.6}
+      overshootFriction={8}
+      renderLeftActions={
+        task.done
+          ? undefined
+          : (_p, _t, row) => (
+              <SwipeButton
+                label={later ? 'Tomorrow' : 'Today'}
+                icon={later ? 'arrow.turn.up.right' : 'arrow.uturn.backward'}
+                color="#0A84FF"
+                onPress={() => {
+                  row.close();
+                  move();
                 }}
-                onSelectionChange={noteFieldActivity}
-                modifiers={[
-                  submitLabel("done"),
-                  onSubmit(save),
-                  foregroundStyle(task.done ? MUTED : "#FFFFFF"),
-                  strikethrough({ isActive: task.done, pattern: "solid", color: MUTED }),
-                ]}
               />
-              {task.note ? (
-                <Text
-                  modifiers={[
-                    font({ textStyle: "subheadline" }),
-                    foregroundStyle(MUTED),
-                    lineLimit(3),
-                  ]}
-                >
-                  {task.note}
-                </Text>
-              ) : null}
-              {task.steps.length > 0 ? (
-                <Text
-                  modifiers={[
-                    font({ textStyle: "footnote" }),
-                    foregroundStyle(MUTED),
-                  ]}
-                >
-                  {`${stepsDone} of ${task.steps.length} done`}
-                </Text>
-              ) : null}
-            </VStack>
-          </HStack>
-        </ContextMenu.Trigger>
-      </ContextMenu>
-    </SwipeActions>
+            )
+      }
+      renderRightActions={() => <SwipeButton label="Delete" icon="trash.fill" color={C.red} onPress={remove} />}
+    >
+      <View style={styles.row}>
+        <Tick done={task.done} onPress={toggle} label={task.text} />
+        <EditableText
+          value={task.text}
+          done={task.done}
+          onLongPress={menu}
+          onSave={(v) => (v ? editTask(task.id, v, task.note) : deleteTask(task.id))}
+        >
+          {/* The note stays when it's done, so ticking never changes the row's height. */}
+          {!!task.note && (
+            <Text style={styles.note} numberOfLines={3}>
+              {task.note}
+            </Text>
+          )}
+          {task.steps.length > 0 && <Text style={styles.note}>{`${stepsDone} of ${task.steps.length} done`}</Text>}
+        </EditableText>
+      </View>
+    </ReanimatedSwipeable>
   );
 }
 
-/** A sub-to-do, indented under its to-do. Same gestures as a to-do: tap the circle, tap to edit, swipe to delete. */
+/** A sub-to-do, indented under its to-do. Tap the circle, tap to edit, swipe to delete. */
 function StepRow({ taskId, step }: { taskId: string; step: Step }) {
-  const text = useNativeState(step.text);
-  const [editing, setEditing] = useState(false);
+  return (
+    <ReanimatedSwipeable
+      friction={1.6}
+      overshootFriction={8}
+      renderRightActions={() => (
+        <SwipeButton label="Delete" icon="trash.fill" color={C.red} onPress={() => deleteStep(taskId, step.id)} />
+      )}
+    >
+      <View style={[styles.row, styles.step]}>
+        <Tick
+          done={step.done}
+          size={18}
+          label={step.text}
+          onPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            setStepDone(taskId, step.id, !step.done);
+          }}
+        />
+        <EditableText value={step.text} done={step.done} small onSave={(v) => editStep(taskId, step.id, v)} />
+      </View>
+    </ReanimatedSwipeable>
+  );
+}
 
-  useEffect(() => {
-    if (!editing && text.get() !== step.text) text.set(step.text);
-  }, [step.text, editing, text]);
+/** Words that turn into a text field when tapped. Changes from sync show up unless it's being edited. */
+function EditableText({
+  value,
+  done,
+  small = false,
+  onSave,
+  onLongPress,
+  children,
+}: {
+  value: string;
+  done: boolean;
+  small?: boolean;
+  onSave: (value: string) => void;
+  onLongPress?: () => void;
+  children?: ReactNode;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const font = small ? styles.stepText : styles.text;
 
   const save = () => {
-    const value = text.get().trim();
-    if (value !== step.text) editStep(taskId, step.id, value); // empty removes it
+    if (draft === null) return;
+    const next = draft.trim();
+    setDraft(null);
+    if (next !== value) onSave(next);
   };
 
-  const toggle = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setStepDone(taskId, step.id, !step.done);
-  };
-
-  return (
-    <SwipeActions>
-      <SwipeActions.Actions edge="trailing" allowsFullSwipe>
-        <Button
-          label="Delete"
-          systemImage="trash"
-          role="destructive"
-          onPress={() => deleteStep(taskId, step.id)}
-        />
-      </SwipeActions.Actions>
-      <HStack
-        spacing={10}
-        alignment="firstTextBaseline"
-        modifiers={[padding({ leading: 34 })]}
-      >
-        <Image
-          systemName={step.done ? "checkmark.circle.fill" : "circle"}
-          size={18}
-          color={step.done ? "#FFFFFF" : FAINT}
-          onPress={toggle}
-          modifiers={[contentShape(shapes.rectangle()), padding({ vertical: 2 })]}
-        />
-        <TextField
-          text={text}
-          axis="vertical"
-          maxLength={200}
-          onFocusChange={(focused) => {
-            setEditing(focused);
-            if (focused) noteFieldActivity();
-            else save();
-          }}
+  if (draft !== null)
+    return (
+      <View style={styles.words}>
+        <TextInput
+          style={[font, styles.input]}
+          value={draft}
+          onChangeText={setDraft}
+          onFocus={noteFieldActivity}
           onSelectionChange={noteFieldActivity}
-          modifiers={[
-            submitLabel("done"),
-            onSubmit(save),
-            font({ textStyle: "subheadline" }),
-            foregroundStyle(step.done ? MUTED : "#FFFFFF"),
-            strikethrough({ isActive: step.done, pattern: "solid", color: MUTED }),
-          ]}
+          onBlur={save}
+          autoFocus
+          multiline
+          scrollEnabled={false}
+          submitBehavior="blurAndSubmit"
+          returnKeyType="done"
+          maxLength={200}
+          keyboardAppearance="dark"
+          selectionColor={C.white}
         />
-      </HStack>
-    </SwipeActions>
+        {children}
+      </View>
+    );
+  return (
+    <Pressable
+      style={styles.words}
+      onPress={() => setDraft(value)}
+      onLongPress={onLongPress}
+      accessibilityRole="button"
+      accessibilityHint={onLongPress ? 'Tap to edit. Press and hold for more.' : 'Tap to edit'}
+    >
+      <Text style={[font, done && styles.done]}>{value}</Text>
+      {children}
+    </Pressable>
+  );
+}
+
+function SwipeButton({ label, icon, color, onPress }: { label: string; icon: SymbolViewProps['name']; color: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.swipe, { backgroundColor: color }]} accessibilityRole="button" accessibilityLabel={label}>
+      <SymbolView name={icon} size={18} tintColor={C.white} />
+      <Text style={styles.swipeText}>{label}</Text>
+    </Pressable>
   );
 }
 
 /** The last row: type a to-do and press Return to add it. The mic opens Speak Your Plan. */
-export function NewTaskRow({
-  day,
-  placeholder,
-  onVoice,
-}: {
-  day: string;
-  placeholder: string;
-  onVoice?: () => void;
-}) {
-  const text = useNativeState("");
-  const field = useRef<TextFieldRef>(null);
-  const [typed, setTyped] = useState(false);
-  const [added, setAdded] = useState(0);
-
-  // Stay in the field after adding, like Reminders, so the next to-do can be typed straight away.
-  useEffect(() => {
-    if (added) void field.current?.focus();
-  }, [added]);
+export function NewTaskRow({ day, placeholder, onVoice }: { day: string; placeholder: string; onVoice?: () => void }) {
+  const [text, setText] = useState('');
+  const field = useRef<ComponentRef<typeof TextInput>>(null);
+  const typed = !!text.trim();
 
   const add = () => {
-    const value = text.get().trim();
-    if (!value) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    addTask(day, value);
-    setTyped(false);
-    text.set("");
-    setAdded((n) => n + 1);
+    if (!typed) {
+      field.current?.blur();
+      return;
+    }
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    addTask(day, text);
+    setText('');
   };
 
   return (
-    <HStack spacing={12}>
-      <Image
-        systemName="plus.circle.fill"
-        size={22}
-        color={typed ? "#FFFFFF" : FAINT}
-      />
-      <TextField
+    <View style={styles.row}>
+      <Pressable onPress={() => field.current?.focus()} style={styles.iconButton} accessibilityLabel="New to-do">
+        <SymbolView name="plus.circle.fill" size={22} tintColor={typed ? C.white : C.dotIdle} />
+      </Pressable>
+      <TextInput
         ref={field}
-        text={text}
-        placeholder={placeholder}
-        maxLength={200}
-        onTextChange={(t) => setTyped(!!t.trim())}
-        onFocusChange={(focused) => focused && noteFieldActivity()}
+        style={[styles.text, styles.newInput]}
+        value={text}
+        onChangeText={setText}
+        onFocus={noteFieldActivity}
         onSelectionChange={noteFieldActivity}
-        modifiers={[submitLabel("done"), onSubmit(add)]}
+        onSubmitEditing={add}
+        submitBehavior="submit"
+        returnKeyType="done"
+        placeholder={placeholder}
+        placeholderTextColor={C.muted}
+        maxLength={200}
+        keyboardAppearance="dark"
+        selectionColor={C.white}
       />
       {typed ? (
-        <Image
-          systemName="arrow.up.circle.fill"
-          size={26}
-          color="#FFFFFF"
-          onPress={add}
-        />
+        <Pressable onPress={add} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Add">
+          <SymbolView name="arrow.up.circle.fill" size={26} tintColor={C.white} />
+        </Pressable>
       ) : onVoice ? (
-        <Image
-          systemName="mic.fill"
-          size={18}
-          color={MUTED}
-          onPress={onVoice}
-        />
+        <Pressable onPress={onVoice} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Speak your plan">
+          <SymbolView name="mic.fill" size={19} tintColor={C.muted} />
+        </Pressable>
       ) : null}
-    </HStack>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: 52, marginRight: 20, backgroundColor: C.separator },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingLeft: 8, paddingRight: 16, paddingVertical: 10, backgroundColor: C.list },
+  step: { minHeight: 46, paddingLeft: 40, paddingVertical: 0 },
+  words: { flex: 1, minHeight: 44, justifyContent: 'center' },
+  text: { fontSize: 17, lineHeight: 22, color: C.white },
+  stepText: { fontSize: 16, lineHeight: 21, color: C.white },
+  input: { padding: 0, paddingTop: 0 },
+  newInput: { flex: 1, minHeight: 44, lineHeight: undefined, padding: 0 },
+  done: { color: C.muted, textDecorationLine: 'line-through' },
+  note: { marginTop: 2, fontSize: 15, lineHeight: 20, color: C.muted },
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  swipe: { width: 92, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  swipeText: { fontSize: 13, fontWeight: '600', color: C.white },
+});
