@@ -6,6 +6,7 @@ import { ActionSheetIOS, Alert, Image, Pressable, StyleSheet, Text, useWindowDim
 import { BodySection } from '../../components/BodySection';
 import { DotMatrix, dotMatrixWidth } from '../../components/DotMatrix';
 import { GlassButton, GlassIconButton, Segmented } from '../../components/Glass';
+import { MyDayCard } from '../../components/MyDayCard';
 import { Bar, Card, GUTTER, Page, SectionTitle, TextButton } from '../../components/Page';
 import { ProgressRing } from '../../components/ProgressRing';
 import { Settings } from '../../components/Settings';
@@ -15,6 +16,7 @@ import { daysLeft, longDate } from '../../lib/dates';
 import { startFocus } from '../../lib/focus';
 import { goals, isMust, mainGoal, plan, planGroups } from '../../lib/goals';
 import { refreshLock, useLock } from '../../lib/lockState';
+import { bedtimeAt, useMyDay } from '../../lib/myDay';
 import { LOCK_LENGTHS, updateSettings, useSettings } from '../../lib/settings';
 import { useStreak } from '../../lib/streak';
 import { syncNow } from '../../lib/sync';
@@ -56,8 +58,7 @@ export default function Home() {
   const nextDue = next?.due ?? main?.deadline ?? null;
   const pushed = todayTasks.filter((t) => !t.done && t.pushCount >= 3);
   const nextUp = must.find((t) => !t.done) ?? mine.find((t) => !t.done) ?? null;
-  const hour = new Date(now).getHours();
-  const lateNight = hour >= 1 && hour < 5;
+  const pastBedtime = now >= bedtimeAt(useMyDay(now));
 
   const focusOn = (t: Task | null, targetMinutes: number | null = null) => {
     if (!t) {
@@ -154,12 +155,14 @@ export default function Home() {
           </View>
         </View>
 
-        {lateNight && (
+        {pastBedtime && (
           <Card style={styles.night}>
             <SymbolView name="moon.zzz.fill" size={20} tintColor={C.text} />
-            <Text style={styles.nightText}>It’s past 1 AM. Sleep. The next task waits for tomorrow.</Text>
+            <Text style={styles.nightText}>It’s past your bedtime. Sleep. The next task waits for tomorrow.</Text>
           </Card>
         )}
+
+        <MyDayCard />
 
         {/* Main goal and its next date */}
         <Card>

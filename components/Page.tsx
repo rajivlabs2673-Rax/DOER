@@ -59,9 +59,9 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 }
 
 /** Tasks done out of the total, as the same thin white bar the lock uses. */
-export function Bar({ done, total }: { done: number; total: number }) {
+export function Bar({ done, total, label }: { done: number; total: number; label?: string }) {
   return (
-    <View style={styles.track} accessible accessibilityLabel={`${done} of ${total} done`}>
+    <View style={styles.track} accessible accessibilityLabel={label ?? `${done} of ${total} done`}>
       <View style={[styles.fill, { width: `${total ? Math.min(100, (done / total) * 100) : 0}%` }]} />
     </View>
   );

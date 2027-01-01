@@ -5,7 +5,7 @@ One goal is the main goal and comes first every day; the others wait on the Goal
 
 ## DOER 2
 
-- **Today:** the main goal's next fixed date with the days left, one big **Start Focus** button, today's progress ring and streak, **Must do** (the daily minimum, then the next task of your plan), **Pushed again** (anything rolled over 3 or more times), **Mine** (your own to-dos, typed or spoken), **Body** (your gym week, which swipes sideways; tap a day to change it, tap a number to log a run), and the lock. Tap a to-do to edit it; swipe it to delete it or move it to tomorrow.
+- **Today:** **Start My Day** (a live clock of the time since you started and the time left until bedtime; 12:30 AM unless you change it for that night), the main goal's next fixed date with the days left, one big **Start Focus** button, today's progress ring and streak, **Must do** (the daily minimum, then the next task of your plan), **Pushed again** (anything rolled over 3 or more times), **Mine** (your own to-dos, typed or spoken), **Body** (your gym week, which swipes sideways; tap a day to change it, tap a number to log a run), and the lock. Tap a to-do to edit it; swipe it to delete it or move it to tomorrow.
 - **Focus:** a full-screen count-up timer in dot-matrix. Press and hold to stop (haptics build as you hold), then pick Finished, Carry on later or I'm stuck. Minutes save themselves. **Start badly** runs a 10-minute version. **Park an idea** saves a new idea for later.
 - **Goals:** two views. **All goals** lists every goal with its deadline and days left, and the main goal's tasks done and forecast; tap one to edit it. **Plan** shows the main goal's practicals and papers as cards, soonest first: swipe, tap one, and its tasks appear below to tick or put on Today. Marks from timed papers sit beside an 85% checkpoint.
 - **Log:** written by itself. This week's focused time, tasks done, gym days, runs and daily-minimum days; the last 7 days; the most-pushed tasks; marks from timed papers; parked ideas.
@@ -51,6 +51,7 @@ components/DotMatrix.tsx              LED-style dot text, matching the logo
 src/app/goals.tsx, log.tsx            Goals (all goals, plan) and the Log
 components/TaskRows.tsx               To-do rows: swipe to delete or move, tap to edit, hold for menu
 components/Page.tsx                   The tabs' shared page, cards, ticks and bars
+components/MyDayCard.tsx, lib/myDay.ts  Start My Day clock and bedtime
 components/BodySection.tsx            Gym week and run log on Today
 components/GoalSheet.tsx              Add or edit a goal
 components/ProgressRing.tsx, Celebration.tsx  Progress ring and the 100% celebration
