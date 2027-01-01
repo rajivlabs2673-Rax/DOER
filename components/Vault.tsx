@@ -10,7 +10,7 @@ import { C } from '../lib/theme';
 import { vaultCancel, vaultCreate, vaultRequest, vaultReveal, vaultStatus, type VaultStatus } from '../lib/vault';
 import { GlassButton } from './Glass';
 
-export function Vault({ signedIn }: { signedIn: boolean }) {
+export function Vault({ signedIn, locked }: { signedIn: boolean; /** A lock is running: the passcode stays hidden. */ locked: boolean }) {
   const [status, setStatus] = useState<VaultStatus | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -100,6 +100,13 @@ export function Vault({ signedIn }: { signedIn: boolean }) {
   let content;
   if (!status) {
     content = <Text style={styles.body}>{error ?? 'Checking the vault…'}</Text>;
+  } else if (locked && status.exists && !inSetup) {
+    // The passcode opens Shortcuts and Screen Time, so it never shows during a lock, even after the 24 hours.
+    content = (
+      <Text style={styles.body}>
+        <Text style={styles.strong}>Your passcode is hidden.</Text> It can’t be shown or asked for until the lock ends.
+      </Text>
+    );
   } else if (code) {
     content = (
       <>
@@ -117,7 +124,7 @@ export function Vault({ signedIn }: { signedIn: boolean }) {
         </View>
         {inSetup && !status.requestedAt ? (
           <View style={styles.steps}>
-            <Line n={1} text="Open Settings › Screen Time › Lock Screen Time Settings (or Change Screen Time Passcode)" />
+            <Line n={1} text="Open Settings › Screen Time › Manage Screen Time › Lock Screen Time Settings (or Change Screen Time Passcode)" />
             <Line n={2} text="Type the passcode above, twice" />
             <Line n={3} text="When it asks for your Apple Account for passcode recovery, tap Cancel. Otherwise “Forgot Passcode?” gets you around the vault" />
           </View>
@@ -171,8 +178,8 @@ export function Vault({ signedIn }: { signedIn: boolean }) {
     content = (
       <>
         <Text style={styles.body}>
-          <Text style={styles.strong}>Your passcode is hidden.</Text> Screen Time’s Allow Website button, deleting apps and
-          installing new browsers all need it.
+          <Text style={styles.strong}>Your passcode is hidden.</Text> Opening Shortcuts, Screen Time’s Allow Website button, deleting
+          apps and installing new browsers all need it.
         </Text>
         {inSetup ? (
           <Pressable onPress={() => void run(vaultReveal)} hitSlop={8} style={styles.link}>

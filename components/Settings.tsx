@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Alert,
   LayoutAnimation,
@@ -61,7 +61,7 @@ const NEVER_ALLOW = [
   'sankaku.app',
 ];
 
-const STEP_IDS = ['browsers', 'safari', 'filter', 'apps', 'screentime'] as const;
+const STEP_IDS = ['browsers', 'safari', 'filter', 'apps', 'shortcuts', 'screentime'] as const;
 type StepId = (typeof STEP_IDS)[number];
 
 const formatHours = (m: number) => `${m / 60}h`;
@@ -183,13 +183,13 @@ export function Settings({
               <>
                 <Text style={styles.body}>
                   Keep Safari and the Google app. Safari gets DOER’s block page; the Google app is covered by the porn
-                  filter (step 3) and Screen Time (step 5). Other browsers dodge parts of this, so they go.
+                  filter (step 3) and Screen Time (step 6). Other browsers dodge parts of this, so they go.
                 </Text>
                 <Steps
                   steps={[
                     'Press and hold Chrome › Remove App › Delete App',
                     'Do the same for Firefox, DuckDuckGo, Brave, Opera, Edge and any other browser',
-                    'Step 5 stops them being installed again',
+                    'Step 6 stops them being installed again',
                   ]}
                 />
               </>,
@@ -206,10 +206,10 @@ export function Settings({
                 </Text>
                 <Steps
                   steps={[
-                    'Open Settings › Screen Time › Content & Privacy Restrictions › App Store, Media, Web & Games › Web Content and pick Unrestricted for now (Screen Time’s adult limit greys out the extension switch)',
+                    'Open Settings › Screen Time › Apps and Websites › Restrictions and set web content to Unrestricted for now (Screen Time’s adult limit greys out the extension switch)',
                     'Open Settings › Apps › Safari › Extensions › DOER — Lock In and turn it on',
                     'Set All Websites to Allow, and turn on Allow in Private Browsing',
-                    'Go back to Web Content and pick Limit Adult Websites again',
+                    'Go back to Restrictions and pick Limit Adult Websites again',
                   ]}
                 />
                 <BigButton label="Open Settings" onPress={openSettings} />
@@ -245,38 +245,62 @@ export function Settings({
               'Instagram, X, TikTok, Google…',
               <>
                 <Text style={styles.body}>
-                  Opening one of these apps during a lock sends you straight back to DOER. To stop the automation being
-                  changed, give Shortcuts a 1-minute App Limit in Screen Time, with a passcode someone else sets.
+                  Opening one of these apps during a lock sends you straight back to DOER. Add the Settings app too, so
+                  Screen Time, the clock and the Safari extension can’t be changed during a lock.
                 </Text>
                 <Steps
                   steps={[
-                    'Open Shortcuts › Automation › New Automation › App',
-                    'Choose the apps to block (Instagram, X, TikTok, and the Google app, since the Google Search switch below only covers browsers), tick Is Opened and Run Immediately, then Next',
-                    'New Blank Automation › add “Is DOER Locked?”',
+                    'Open Shortcuts, tap +, then Edit › Automation › App (When App is Opened)',
+                    'Choose the apps to block: Instagram, X, TikTok, Settings, and the Google app (the Google Search switch below only covers browsers)',
+                    'Add “Is DOER Locked?” under it',
                     'Add “If” (Is DOER Locked? is true) and inside it add “Open App” › DOER',
-                    'Settings › Screen Time › App Limits › Add Limit › Shortcuts › 1 minute, Block at End of Limit',
                   ]}
                 />
                 <BigButton label="Open Shortcuts" onPress={() => void Linking.openURL('shortcuts://')} />
               </>,
             )}
             {step(
-              'screentime',
+              'shortcuts',
               5,
+              'Block the Shortcuts app',
+              'So the automation can’t be changed',
+              <>
+                <Text style={styles.body}>
+                  Apple doesn’t let an automation guard Shortcuts itself, and only paid developer accounts can block apps
+                  from DOER. So Screen Time blocks Shortcuts, all the time. Until step 6 gives it a passcode you don’t
+                  know, you can still unblock it.
+                </Text>
+                <Steps
+                  steps={[
+                    'Finish step 4 first. Changing it later needs the passcode',
+                    'Open Settings › Screen Time › Apps and Websites, search for Shortcuts and move it to Blocked',
+                    'Not there? Use Time Allowances › Manage Categories › + › Custom, add only Shortcuts, then set that category to 0 min',
+                    'Delete any older Screen Time limit on Shortcuts. Those can be ignored',
+                    'Check: Shortcuts won’t open. Then open Instagram and come back: the line below should say “just now”. If it doesn’t, unblock Shortcuts and use the 0 min way',
+                  ]}
+                />
+                <LastCheck />
+                <BigButton label="Open Settings" onPress={openSettings} />
+              </>,
+            )}
+            {step(
+              'screentime',
+              6,
               'Screen Time passcode',
               'Last step: DOER keeps it, so you don’t know it',
               <>
                 <Text style={styles.body}>
                   Without a passcode you don’t know, Apple’s block page has an Allow Website button that lets you straight
-                  in. Let DOER’s vault keep the passcode: then that button, deleting DOER and installing new browsers
-                  all need a passcode you can only see 24 hours after asking. Do this last.
+                  in, and Shortcuts can be unblocked. Let DOER’s vault keep the passcode: then that button, Shortcuts,
+                  deleting DOER and installing new browsers all need a passcode you can only see 24 hours after asking,
+                  and never during a lock. Do this last.
                 </Text>
                 <Steps
                   steps={[
                     'Open Settings › Screen Time › Content & Privacy Restrictions and turn it on',
-                    'Check App Store, Media, Web & Games › Web Content is on Limit Adult Websites',
-                    'Under Never Allow, tap Add Website for each site below. Tap a site here to copy it, then paste',
-                    'Tap App Store Purchases (or iTunes & App Store Purchases) and set Installing Apps and Deleting Apps to Don’t Allow',
+                    'Go back to Apps and Websites › Restrictions and check web content is on Limit Adult Websites',
+                    'In Apps and Websites, tap + › Add Website for each site below and block it. Tap a site here to copy it, then paste',
+                    'In Apps and Websites › Restrictions, turn off Installing Apps and Deleting Apps',
                     'Tap Make My Passcode below and follow it. You type the passcode into Screen Time once, then DOER hides it',
                   ]}
                 />
@@ -296,7 +320,7 @@ export function Settings({
                     </Pressable>
                   ))}
                 </View>
-                <Vault signedIn={!!account.email} />
+                <Vault signedIn={!!account.email} locked={locked} />
                 <BigButton label="Open Settings" onPress={openSettings} />
               </>,
             )}
@@ -556,6 +580,20 @@ export function Settings({
         </ScrollView>
       </View>
     </Modal>
+  );
+}
+
+/** When the automation last asked DOER about the lock, so you can see it still works. */
+function LastCheck() {
+  const [at, setAt] = useState(() => Native.getLastCheckAt());
+  useEffect(() => {
+    const id = setInterval(() => setAt(Native.getLastCheckAt()), 2000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <Text style={styles.itemTitle}>
+      Automation last ran: {at ? formatAgo(at) : 'not yet'}
+    </Text>
   );
 }
 

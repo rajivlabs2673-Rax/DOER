@@ -22,22 +22,24 @@ One goal is the main goal and comes first every day; the others wait on the Goal
 - **Speak your plan.** Tap the mic and say what you'll do ("today the AI project, then maths project 1, and tomorrow maths project 2"). DOER splits it into to-dos on the right days; check the list, remove anything wrong, then add them. Speech is Apple's; the splitting happens on the phone, without AI or internet. You can type instead.
 - **Roll-over and streak.** Unfinished to-dos from earlier days move to today. Each day you finish everything adds to the flame streak on the Today card.
 - **Sync with your browsers** (optional): sign in with Google and a lock started here locks the DOER browser extension too, and a lock started in a browser locks the phone. Your to-dos and blocking settings are the same everywhere. A lock from the phone is always 5 hours.
-- **Settings** (gear at the top): a four-step "Protect this iPhone" checklist (porn filter, Screen Time lock, Safari extension, blocking apps during a lock), your account, and the same blocking settings as the browser extension (categories including Google Search, your own sites, YouTube mode, browser lock length, block page, test mode; locked while a lock runs).
+- **Settings** (gear at the top): a six-step "Protect this iPhone" checklist (browsers, Safari extension, porn filter, blocking apps during a lock, blocking the Shortcuts app, Screen Time passcode), your account, and the same blocking settings as the browser extension (categories including Google Search, your own sites, YouTube mode, browser lock length, block page, test mode; locked while a lock runs).
 - **Screen Time lock**: the porn filter misses fanfic and story sites (AO3, Wattpad, FanFiction.net, Fanfix…). Settings lists them with copy buttons to add to Screen Time › Content & Privacy Restrictions › Web Content › Limit Adult Websites › Never Allow, which works in every app. A Screen Time passcode someone else holds makes it permanent. Apps can't set this themselves without a paid developer account.
 - **Porn filter for the whole iPhone**: Settings › Install porn filter downloads a DNS profile (served by the `dns-profile` function in the DOER-Extension project) that points the phone at CleanBrowsing's free Adult Filter over encrypted DNS. Porn sites then don't load in Chrome, Safari or any app, all the time. Install it from Settings › General › VPN & Device Management.
 - **Chrome during a lock**: Chrome on iPhone can't run extensions, so add Chrome to the Shortcuts automation like any other app.
 - **Websites in Safari**: install the "DOER Lock In" Safari extension (from the DOER-Extension project, `scripts/build-safari-ios.sh`) to block distracting and adult sites in Safari during a lock.
 
 ### One-time setup on the iPhone (Shortcuts app)
-1. Automation › **+** › **App**. Pick the apps to block, select **Is Opened** and **Run Immediately**.
+1. Tap **+** › **Edit** › **Automation** › **App** (*When App is Opened*). Pick the apps to block, and **Settings**, so Screen Time and the clock can't be changed during a lock.
 2. Add the action **Is DOER Locked?**.
 3. Add **If** › *Is DOER Locked?* **is true**.
 4. Inside the If, add **Open App** › **DOER**.
+5. In Settings › Screen Time › Apps and Websites, move **Shortcuts** to **Blocked**, then set a passcode from DOER's vault.
 
 The same steps are shown in the app's Settings, with an **Open Shortcuts** button. Include Chrome and X in the apps you pick.
 
 ### Limits (free version)
-- You can get around it by turning off the automation in Shortcuts. It works as a speed bump against your own habits, not a hard lock.
+- DOER can't block apps itself: Apple refuses the Family Controls capability for free (personal) teams, and Shortcuts can't be picked in an app automation. So Screen Time blocks the Shortcuts app (Apps and Websites › Blocked, all the time, not only during a lock) and DOER's passcode vault keeps the passcode, which never shows during a lock. Without the passcode, this is only a speed bump.
+- Settings › Block the Shortcuts app shows when the automation last ran, to check it still works with Shortcuts blocked.
 - Apps signed with a free Apple account **stop opening after 7 days**. Reinstall from your Mac (see below) to reset that.
 - Changing the phone's clock affects the countdown.
 

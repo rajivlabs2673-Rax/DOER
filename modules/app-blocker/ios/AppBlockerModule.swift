@@ -41,6 +41,12 @@ public class AppBlockerModule: Module {
       return start > 0 ? start * 1000 : nil
     }
 
+    /// When the "Is DOER Locked?" action last ran, in ms since 1970, else nil.
+    Function("getLastCheckAt") { () -> Double? in
+      let at = UserDefaults.standard.double(forKey: "DOER.lastCheckAt")
+      return at > 0 ? at * 1000 : nil
+    }
+
     /// Shows, moves or removes the Lock Screen countdown to match the lock. Call when the app opens.
     Function("syncLiveActivity") {
       LockLiveActivity.sync()

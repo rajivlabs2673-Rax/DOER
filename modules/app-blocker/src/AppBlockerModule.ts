@@ -9,6 +9,8 @@ declare class AppBlockerModule extends NativeModule {
   getLockEndsAt(): number | null;
   /** Start of the current or last lock in ms, else null. */
   getLockStartedAt(): number | null;
+  /** When the "Is DOER Locked?" Shortcuts action last ran (ms), else null. */
+  getLastCheckAt(): number | null;
   /** Shows, moves or removes the Lock Screen countdown (Live Activity) to match the lock. */
   syncLiveActivity(): void;
   /** Random secret the Shortcuts action uses to check browser locks. */

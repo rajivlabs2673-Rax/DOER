@@ -16,6 +16,8 @@ struct IsDoerLockedIntent: AppIntent {
   func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
     let defaults = UserDefaults.standard
     let now = Date().timeIntervalSince1970
+    // So Settings can show that the automation still works (e.g. after Shortcuts is blocked).
+    defaults.set(now, forKey: "DOER.lastCheckAt")
     if defaults.double(forKey: "DOER.lockEndsAt") > now {
       return .result(value: true)
     }
