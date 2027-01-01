@@ -4,7 +4,7 @@
  * - Lock: one per account. Whichever device's lock ends later wins, so a lock started
  *   on either one applies to both. Nothing can shorten it (the server refuses that too).
  * - Tasks: every device keeps the full list; the newest edit of each task wins.
- * - Goals, plan, focus sessions, gym and runs, proof (DOER 2): the same, one table each.
+ * - Goals, plan, gym and runs, proof (DOER 2): the same, one table each.
  *   Claude changes goals and the plan from chat by writing to those tables; the app picks it up live.
  */
 import 'react-native-url-polyfill/auto';
@@ -14,7 +14,6 @@ import * as WebBrowser from 'expo-web-browser';
 import { useSyncExternalStore } from 'react';
 
 import Native from '../modules/app-blocker';
-import { sessions } from './focus';
 import { goals, plan } from './goals';
 import { habits } from './habits';
 import { proofs } from './proof';
@@ -261,7 +260,7 @@ async function runSync(onLockChanged: () => void) {
     await syncLock(s.user.id, onLockChanged);
     await syncSettings(s.user.id);
     await syncTasks(s.user.id);
-    for (const c of [goals, plan, sessions, habits, proofs]) await c.sync(sb(), s.user.id);
+    for (const c of [goals, plan, habits, proofs]) await c.sync(sb(), s.user.id);
     setAccount({ email: s.user.email ?? 'Signed in', lastSync: Date.now(), error: null });
   } catch (e) {
     setAccount({ email: s.user.email ?? 'Signed in', error: friendly(e) });

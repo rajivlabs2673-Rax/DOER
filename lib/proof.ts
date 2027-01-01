@@ -109,14 +109,6 @@ function loadIdeas(): { text: string; at: number }[] {
 let ideas = loadIdeas();
 const listeners = new Set<() => void>();
 
-export function parkIdea(text: string) {
-  const t = text.trim().slice(0, 300);
-  if (!t) return;
-  ideas = [...ideas, { text: t, at: Date.now() }];
-  Native.setItem(IDEAS, JSON.stringify(ideas));
-  listeners.forEach((l) => l());
-}
-
 export function clearIdeas() {
   ideas = [];
   Native.setItem(IDEAS, '[]');

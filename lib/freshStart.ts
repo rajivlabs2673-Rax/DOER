@@ -1,13 +1,12 @@
 /**
  * Fresh start: DOER 2 begins with nothing from before.
- * On this phone it forgets every to-do, the streak, focus sessions, gym and run logs and proof marks.
+ * On this phone it forgets every to-do, the streak, gym and run logs and proof marks.
  * With `everywhere`, it first asks the server to clear the same history for your account
  * (so the browser extension drops the old to-dos too). Goals and the plan stay: they're the future.
  * It can't be undone.
  */
 import { habits } from './habits';
 import { goals, plan, reconcile, seedOnce } from './goals';
-import { sessions } from './focus';
 import { proofs } from './proof';
 import { resetStreak } from './streak';
 import { sb } from './sync';
@@ -39,7 +38,6 @@ export async function freshStart(everywhere: boolean) {
   }
   clearAllTasks();
   resetStreak();
-  sessions.replaceAll([]);
   habits.replaceAll([]);
   proofs.replaceAll([]);
   // Daily-minimum ticks start over; the plan itself stays.

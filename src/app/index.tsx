@@ -7,13 +7,12 @@ import { BodySection } from '../../components/BodySection';
 import { DotMatrix, dotMatrixWidth } from '../../components/DotMatrix';
 import { GlassButton, GlassIconButton, Segmented } from '../../components/Glass';
 import { MyDayCard } from '../../components/MyDayCard';
-import { Bar, Card, GUTTER, Page, SectionTitle, TextButton } from '../../components/Page';
+import { Bar, Card, GUTTER, Page, SectionTitle } from '../../components/Page';
 import { ProgressRing } from '../../components/ProgressRing';
 import { Settings } from '../../components/Settings';
 import { SmartPlan } from '../../components/SmartPlan';
 import { NewTaskRow, TaskRows } from '../../components/TaskRows';
 import { daysLeft, longDate } from '../../lib/dates';
-import { startFocus } from '../../lib/focus';
 import { goals, isMust, mainGoal, plan, planGroups } from '../../lib/goals';
 import { refreshLock, useLock } from '../../lib/lockState';
 import { bedtimeAt, useMyDay } from '../../lib/myDay';
@@ -25,7 +24,7 @@ import { C } from '../../lib/theme';
 import Lock from '../../modules/app-blocker';
 
 /**
- * Today: your main goal and its next date, Start Focus, must-dos from your plan, your own to-dos,
+ * Today: your main goal and its next date, must-dos from your plan, your own to-dos,
  * gym and run, and the lock.
  */
 
@@ -57,32 +56,21 @@ export default function Home() {
   const p = progress(todayTasks);
   const nextDue = next?.due ?? main?.deadline ?? null;
   const pushed = todayTasks.filter((t) => !t.done && t.pushCount >= 3);
-  const nextUp = must.find((t) => !t.done) ?? mine.find((t) => !t.done) ?? null;
   const pastBedtime = now >= bedtimeAt(useMyDay(now));
-
-  const focusOn = (t: Task | null, targetMinutes: number | null = null) => {
-    if (!t) {
-      Alert.alert('Nothing left today', 'Add a to-do, or open Goals and pick the next task.');
-      return;
-    }
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    startFocus({ taskId: t.id, goalId: t.goalId, label: t.text, targetMinutes });
-  };
 
   const handlePushed = (t: Task) =>
     ActionSheetIOS.showActionSheetWithOptions(
       {
         title: `Pushed ${t.pushCount} times`,
         message: t.text,
-        options: ['Do 10 minutes now', 'Split it smaller', 'Drop it', 'Cancel'],
-        cancelButtonIndex: 3,
-        destructiveButtonIndex: 2,
+        options: ['Split it smaller', 'Drop it', 'Cancel'],
+        cancelButtonIndex: 2,
+        destructiveButtonIndex: 1,
       },
       (i) => {
-        if (i === 0) focusOn(t, 10);
-        if (i === 1)
+        if (i === 0)
           Alert.alert('Split it smaller', 'Press and hold the to-do, then Add Sub-to-do for the first small piece.');
-        if (i === 2) deleteTask(t.id);
+        if (i === 1) deleteTask(t.id);
       },
     );
   const lockMinutes = useSettings().lockMinutes;
@@ -175,23 +163,6 @@ export default function Home() {
             </View>
           )}
         </Card>
-
-        {/* Start focus */}
-        <GlassButton
-          label={nextUp ? 'Start Focus' : 'All Done Today'}
-          icon={nextUp ? 'play.fill' : 'checkmark'}
-          prominent={!!nextUp}
-          disabled={!nextUp}
-          onPress={() => focusOn(nextUp)}
-          height={58}
-          style={styles.action}
-        />
-        {nextUp && (
-          <View style={styles.focusUnder}>
-            <Text style={styles.note}>{`On: ${nextUp.text}`}</Text>
-            <TextButton label="Start badly (10 min)" onPress={() => focusOn(nextUp, 10)} />
-          </View>
-        )}
 
         <SectionTitle title="Today" />
         <Card style={styles.list}>
@@ -318,7 +289,6 @@ const styles = StyleSheet.create({
   nextDate: { fontSize: 15, color: C.muted },
   nextDays: { fontSize: 15, fontWeight: '600', color: C.text },
   action: { marginTop: 24 },
-  focusUnder: { alignItems: 'center', gap: 12, marginTop: 12 },
   note: { marginHorizontal: 12, fontSize: 13, lineHeight: 18, color: C.muted, textAlign: 'center' },
   list: { padding: 0, overflow: 'hidden' },
   todayHead: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },

@@ -5,9 +5,7 @@ import { AppState, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Celebration } from '../../components/Celebration';
-import { FocusScreen } from '../../components/FocusScreen';
 import { FreshStartPrompt } from '../../components/FreshStart';
-import { sessions } from '../../lib/focus';
 import { dailyTaskId, goals, plan, reconcile, seedOnce } from '../../lib/goals';
 import { habits, logFor } from '../../lib/habits';
 import { refreshLock } from '../../lib/lockState';
@@ -29,7 +27,7 @@ const afterSync = () => {
 
 /**
  * Three native iOS tabs (Today, Goals, Log), plus the work every screen shares:
- * sync, roll-over, today's must-dos, the streak, the focus timer and the one-time Fresh start.
+ * sync, roll-over, today's must-dos, the streak and the one-time Fresh start.
  */
 export default function RootLayout() {
   const tasks = useTasks();
@@ -50,7 +48,7 @@ export default function RootLayout() {
   useEffect(() => {
     refreshLock();
     const soon = () => syncSoon(refreshLock);
-    const collections = [goals, plan, sessions, habits, proofs] as const;
+    const collections = [goals, plan, habits, proofs] as const;
     setOnLocalChange(soon);
     setOnSettingsChange(soon);
     for (const c of collections) c.onLocalChange(soon);
@@ -121,7 +119,6 @@ export default function RootLayout() {
         </NativeTabs.Trigger>
       </NativeTabs>
       {celebrate && <Celebration count={counted.length} onClose={closeCelebrate} />}
-      <FocusScreen />
       <FreshStartPrompt />
     </GestureHandlerRootView>
   );

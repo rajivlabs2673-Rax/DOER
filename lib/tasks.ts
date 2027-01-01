@@ -29,7 +29,7 @@ export type Task = {
   planItemId: string | null;
   /** How many times it rolled over or was moved to a later day without being done. */
   pushCount: number;
-  /** Minutes of focus logged on it. */
+  /** Minutes logged by the old focus timer. Kept so synced to-dos don't lose it. */
   minutes: number;
 };
 
@@ -164,13 +164,6 @@ export function addTask(day: string, text: string, note = '', steps: string[] = 
       minutes: 0,
     },
   ]);
-}
-
-/** Adds focus minutes to a to-do (from the focus timer). */
-export function addMinutes(id: string, minutes: number) {
-  if (minutes <= 0) return;
-  const now = Date.now();
-  updateTasks((list) => list.map((t) => (t.id === id ? { ...t, minutes: t.minutes + Math.round(minutes), updatedAt: now } : t)));
 }
 
 /** Fresh start: forgets every to-do on this phone. Nothing is sent from here. */

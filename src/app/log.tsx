@@ -1,13 +1,12 @@
 /**
- * Log: written by itself from the focus timer and your ticks. This week at a glance,
- * the last 7 days, tasks that keep getting pushed, timed-paper marks, and parked ideas.
+ * Log: written by itself from your ticks. This week at a glance,
+ * the last 7 days, tasks that keep getting pushed, timed-paper marks, and any ideas parked earlier.
  */
 import * as Haptics from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card, Page, PageTitle, SectionTitle, TextButton } from '../../components/Page';
-import { minutesByDay, sessions } from '../../lib/focus';
 import { GYM_TARGET, habits, logFor, weekOf } from '../../lib/habits';
 import { goals, mainGoal } from '../../lib/goals';
 import { addProof, CHECKPOINT, clearIdeas, parseMarks, proofs, useIdeas } from '../../lib/proof';
@@ -21,16 +20,12 @@ const label = (day: string, today: string) => {
   return new Date(y, m - 1, d, 12).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
 };
 
-const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m` : `${min}m`);
-
 export default function Log() {
   const today = useToday();
   const tasks = useTasks();
-  const focus = sessions.useLive();
   const habitLogs = habits.useLive();
   const marks = proofs.useLive();
   const ideas = useIdeas();
-  const mins = minutesByDay(focus);
   const live = tasks.filter((t) => !t.deleted);
 
   const minimumDone = (day: string) => {
@@ -40,7 +35,6 @@ export default function Log() {
   const doneOn = (day: string) => live.filter((t) => t.done && t.doneAt && localDayOf(t.doneAt) === day).length;
 
   const week = weekOf(today).filter((d) => d <= today);
-  const weekMinutes = week.reduce((n, d) => n + (mins.get(d) ?? 0), 0);
   const weekDone = week.reduce((n, d) => n + doneOn(d), 0);
   const weekGym = weekOf(today).filter((d) => logFor(habitLogs, 'gym', d)).length;
   const weekRuns = week.filter((d) => logFor(habitLogs, 'run', d)).length;
@@ -63,15 +57,12 @@ export default function Log() {
       });
     });
 
-  const most = Math.max(60, ...last7.map((d) => mins.get(d) ?? 0));
-
   return (
     <Page>
       <PageTitle title="Log" />
 
       <SectionTitle title="This week" />
       <Card style={styles.grid}>
-        <Big value={hm(weekMinutes)} label="focused" />
         <Big value={String(weekDone)} label="tasks done" />
         <Big value={`${weekMinimum}/${week.length}`} label="minimum done" />
         <Big value={`${weekGym}/${GYM_TARGET}`} label="gym days" />
@@ -80,23 +71,17 @@ export default function Log() {
 
       <SectionTitle title="Last 7 days" />
       <Card style={{ gap: 18 }}>
-        {last7.map((d) => {
-          const focused = mins.get(d) ?? 0;
-          return (
-            <View key={d} style={styles.day}>
-              <View style={styles.dayRow}>
-                <Text style={styles.dayName}>{label(d, today)}</Text>
-                <SymbolView name="checkmark.seal.fill" size={18} tintColor={minimumDone(d) ? C.white : OFF} />
-                <SymbolView name="dumbbell.fill" size={18} tintColor={logFor(habitLogs, 'gym', d) ? C.white : OFF} />
-                <SymbolView name="figure.run" size={18} tintColor={logFor(habitLogs, 'run', d) ? C.white : OFF} />
-              </View>
-              <View style={styles.track}>
-                <View style={[styles.fill, { width: `${(focused / most) * 100}%` }]} />
-              </View>
-              <Text style={styles.dayStat}>{`${hm(focused)} focused, ${doneOn(d)} done`}</Text>
+        {last7.map((d) => (
+          <View key={d} style={styles.dayRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.dayName}>{label(d, today)}</Text>
+              <Text style={styles.dayStat}>{`${doneOn(d)} done`}</Text>
             </View>
-          );
-        })}
+            <SymbolView name="checkmark.seal.fill" size={18} tintColor={minimumDone(d) ? C.white : OFF} />
+            <SymbolView name="dumbbell.fill" size={18} tintColor={logFor(habitLogs, 'gym', d) ? C.white : OFF} />
+            <SymbolView name="figure.run" size={18} tintColor={logFor(habitLogs, 'run', d) ? C.white : OFF} />
+          </View>
+        ))}
         <Text style={styles.legend}>The icons light up for your daily minimum, gym and a run.</Text>
       </Card>
 
@@ -110,7 +95,7 @@ export default function Log() {
                 <Text style={[styles.pushText, t.done && styles.strike]}>{t.text}</Text>
               </View>
             ))}
-            <Text style={styles.legend}>Three pushes means something is in the way. On Today, tap it to do 10 minutes, split it or drop it.</Text>
+            <Text style={styles.legend}>Three pushes means something is in the way. On Today, tap it to split it or drop it.</Text>
           </Card>
         </>
       )}
@@ -145,12 +130,10 @@ export default function Log() {
         <TextButton label="Add a mark" onPress={addMark} />
       </Card>
 
-      <SectionTitle title="Parked ideas" />
-      <Card style={{ gap: 12 }}>
-        {ideas.length === 0 ? (
-          <Text style={styles.legend}>New ideas go here from the focus screen. They wait until your main goal is done.</Text>
-        ) : (
-          <>
+      {ideas.length > 0 && (
+        <>
+          <SectionTitle title="Parked ideas" />
+          <Card style={{ gap: 12 }}>
             {ideas.map((i) => (
               <Text key={i.at} style={styles.idea}>
                 {i.text}
@@ -165,9 +148,9 @@ export default function Log() {
                 ])
               }
             />
-          </>
-        )}
-      </Card>
+          </Card>
+        </>
+      )}
     </Page>
   );
 }
@@ -193,12 +176,9 @@ const styles = StyleSheet.create({
   big: { width: '50%' },
   bigValue: { fontSize: 24, fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] },
   bigLabel: { marginTop: 2, fontSize: 15, color: C.muted },
-  day: { gap: 8 },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  dayName: { flex: 1, fontSize: 17, color: C.text },
+  dayName: { fontSize: 17, color: C.text },
   dayStat: { fontSize: 15, color: C.muted, fontVariant: ['tabular-nums'] },
-  track: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
-  fill: { height: 4, borderRadius: 2, backgroundColor: C.white },
   legend: { fontSize: 15, lineHeight: 21, color: C.muted },
   pushCount: { minWidth: 34, fontSize: 15, fontWeight: '700', color: C.red },
   pushText: { flex: 1, fontSize: 17, lineHeight: 22, color: C.text },

@@ -1,7 +1,7 @@
 /**
  * A list of records kept on this iPhone and synced with one Supabase table, the same way to-dos are:
  * every device keeps the full list, the newest edit of each record wins, and deletes are kept as
- * "deleted" so they reach other devices. Used for goals, the plan, focus sessions, gym and runs, and proof.
+ * "deleted" so they reach other devices. Used for goals, the plan, gym and runs, and proof.
  *
  * If the table doesn't exist on the server yet, syncing it quietly does nothing, and everything
  * keeps working on the phone.

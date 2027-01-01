@@ -503,7 +503,7 @@ export function Settings({
             <View style={{ flex: 1 }}>
               <Text style={styles.itemTitle}>Clear all past activity</Text>
               <Text style={styles.small}>
-                Every old to-do, streak day, focus session, gym and run log and mark. Goals and the plan stay.
+                Every old to-do, streak day, gym and run log and mark. Goals and the plan stay.
               </Text>
             </View>
             <Pressable
