@@ -242,7 +242,7 @@ export function Settings({
               'apps',
               4,
               'Block apps during a lock',
-              'Instagram, X, TikTok…',
+              'Instagram, X, TikTok, Google…',
               <>
                 <Text style={styles.body}>
                   Opening one of these apps during a lock sends you straight back to DOER. To stop the automation being
@@ -251,7 +251,7 @@ export function Settings({
                 <Steps
                   steps={[
                     'Open Shortcuts › Automation › New Automation › App',
-                    'Choose the apps to block (Instagram, X, TikTok…), tick Is Opened and Run Immediately, then Next',
+                    'Choose the apps to block (Instagram, X, TikTok, and the Google app, since the Google Search switch below only covers browsers), tick Is Opened and Run Immediately, then Next',
                     'New Blank Automation › add “Is DOER Locked?”',
                     'Add “If” (Is DOER Locked? is true) and inside it add “Open App” › DOER',
                     'Settings › Screen Time › App Limits › Add Limit › Shortcuts › 1 minute, Block at End of Limit',

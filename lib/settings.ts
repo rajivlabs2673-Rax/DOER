@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react';
 
 import Native from '../modules/app-blocker';
 
-export type CategoryId = 'adult' | 'social' | 'music' | 'streaming' | 'youtube' | 'news' | 'shopping' | 'vpn' | 'custom';
+export type CategoryId = 'adult' | 'social' | 'music' | 'streaming' | 'youtube' | 'google' | 'news' | 'shopping' | 'vpn' | 'custom';
 export type YoutubeMode = 'focus' | 'study' | 'block';
 
 export type SharedSettings = {
@@ -27,6 +27,7 @@ export const CATEGORIES: { id: CategoryId; name: string; blurb: string }[] = [
   { id: 'music', name: 'Music', blurb: 'Spotify, Apple Music, YouTube Music, SoundCloud (web players)' },
   { id: 'streaming', name: 'Video & streaming', blurb: 'Netflix, Twitch, Prime Video, Disney+, Hulu, Kick…' },
   { id: 'youtube', name: 'YouTube', blurb: 'Focus mode (study and work videos only), Shorts only, or all of YouTube' },
+  { id: 'google', name: 'Google Search', blurb: 'Search, Images and Lens. Classroom, Drive, Gmail stay open' },
   { id: 'news', name: 'News', blurb: 'News sites and aggregators' },
   { id: 'shopping', name: 'Shopping', blurb: 'Amazon, Flipkart, eBay, Myntra, AliExpress…' },
   { id: 'vpn', name: 'VPN & proxies', blurb: 'VPN and web-proxy sites' },
@@ -58,6 +59,7 @@ export const DEFAULTS: SharedSettings = {
     music: true,
     streaming: true,
     youtube: true,
+    google: true,
     news: true,
     shopping: true,
     vpn: true,
